@@ -1,11 +1,27 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="food.Api/food.Api.csproj" />
-    <Project Path="food.Application/food.Application.csproj" />
+    <Project Path="food.Api/food.Api.csproj">
+      <BuildDependency Project="food.Application/food.Application.csproj" />
+      <BuildDependency Project="food.Domain/food.Domain.csproj" />
+      <BuildDependency Project="food.Infrastructure/food.Infrastructure.csproj" />
+    </Project>
+    <Project Path="food.Application/food.Application.csproj">
+      <BuildDependency Project="food.Domain/food.Domain.csproj" />
+    </Project>
     <Project Path="food.Domain/food.Domain.csproj" />
-    <Project Path="food.Infrastructure/food.Infrastructure.csproj" />
+    <Project Path="food.Infrastructure/food.Infrastructure.csproj">
+      <BuildDependency Project="food.Application/food.Application.csproj" />
+      <BuildDependency Project="food.Domain/food.Domain.csproj" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="food.Tests/food.Tests.csproj" />
+    <Project Path="food.Tests/food.Tests.csproj">
+      <BuildDependency Project="food.Application/food.Application.csproj" />
+      <BuildDependency Project="food.Domain/food.Domain.csproj" />
+      <BuildDependency Project="food.Infrastructure/food.Infrastructure.csproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/解决方案项/">
+    <File Path="Directory.Build.props" />
   </Folder>
 </Solution>
