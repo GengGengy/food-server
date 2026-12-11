@@ -4,9 +4,11 @@ using food.Domain.Exceptions;
 using food.Domain.Security;
 using food.Infrastructure.Expand;
 using food.Infrastructure.Helper;
+using Microsoft.AspNetCore.Http;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Text;
 
@@ -16,11 +18,35 @@ namespace food.Infrastructure.Auth
     {
         private readonly IJwtIssuer _jwtIssuer;
         private readonly IDatabase _redis;
-
-        public Authenticator(IJwtIssuer jwtIssuer, IConnectionMultiplexer connectionMultiplexer)
+        private readonly IHttpContextAccessor _accessor;
+        public Authenticator(IJwtIssuer jwtIssuer, IConnectionMultiplexer connectionMultiplexer, IHttpContextAccessor accessor)
         {
             _jwtIssuer = jwtIssuer;
             _redis = connectionMultiplexer.GetDatabase();
+            _accessor = accessor;
+        }
+
+        public async Task<TokenModel> Login(IssueModel issueModel, CancellationToken ct = default)
+        {
+            //TODO 查库
+            var userId = "123321";
+            var email = "test@test.com";
+            var displayName = "测试";
+            var admin = false;
+
+            return await _jwtIssuer.IssueAsync(userId, email, displayName, admin);
+        }
+
+        public async Task<TokenModel> RefreshLogin(RefreshTokenModel refreshTokenModel)
+        {
+            var jwtPayload = _accessor.Current();
+            return await _jwtIssuer.RefreshAsync(jwtPayload.UserId, refreshTokenModel.RefreshToken, jwtPayload.SessionId);
+        }
+
+        public async Task Logout()
+        {
+            var jwtPayload = _accessor.Current();
+            await _jwtIssuer.RevokeAsync(jwtPayload.UserId);
         }
 
         public async Task SendRegisterEmailAsync(string email, CancellationToken ct = default)

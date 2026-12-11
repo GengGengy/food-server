@@ -10,11 +10,13 @@ namespace food.Domain.Security
     [DataContract]
     public sealed class JWTPayload : BaseJWTPayload
     {
+        public JWTPayload() { }
+
         public JWTPayload(string userId, string email, string displayName, bool admin, Guid sessionId, Guid jwtId)
             : base(userId, email, displayName, admin)
         {
-            SessionId = Guid.NewGuid();
-            JWTId = Guid.NewGuid();
+            SessionId = sessionId;
+            JWTId = jwtId;
         }
 
         [DataMember]

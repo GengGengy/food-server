@@ -1,8 +1,10 @@
 ﻿using food.Application.Auth;
+using food.Domain.Exceptions;
 using food.Domain.Security;
 using food.Infrastructure.Expand;
 using food.Infrastructure.Helper;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -11,6 +13,7 @@ using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -29,19 +32,28 @@ local old = redis.call('GET', KEYS[1])
 redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
 return old";
 
+        private const string KeepTtlSetScript = @"
+local ttl = redis.call('PTTL', KEYS[1])
+if ttl == -2 then
+    return 0
+elseif ttl == -1 then
+    redis.call('SET', KEYS[1], ARGV[1])
+    return 1
+else
+    redis.call('SET', KEYS[1], ARGV[1], 'PX', ttl)
+    return 1
+end
+";
+
         public JwtIssuer(IConfiguration configuration, IConnectionMultiplexer connectionMultiplexer)
         {
             _configuration = configuration;
             _redis = connectionMultiplexer.GetDatabase();
         }
 
-        public async Task<TokenModel> IssueAsync(IssueModel loginModel, CancellationToken ct = default)
+        //TODO 完善，异常处理
+        public async Task<TokenModel> IssueAsync(string userId, string email, string displayName, bool admin, CancellationToken ct = default)
         {
-            //TODO 查库
-            var userId = string.Empty;
-            var email = string.Empty;
-            var displayName = string.Empty;
-            var admin = false;
             var sessionId = Guid.NewGuid();
             var jwtId = Guid.NewGuid();
             var jwtPayload = new JWTPayload(userId, email, displayName, admin, sessionId, jwtId);
@@ -50,16 +62,20 @@ return old";
             var refreshToken = await GetRefreshTokenAsync(ct);
 
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
-            var refreshPayload = new RefreshPayload(userId, email, displayName, admin, sessionId);
+            var refreshPayload = new RefreshPayload(userId, email, displayName, admin, sessionId, refreshToken.ToHash_SHA256());
 
-            var result = await _redis.ScriptEvaluateAsync(
+            //查到旧值再写回redis给session做黑名单
+            var oldResult = await _redis.ScriptEvaluateAsync(
                 SetWithGetScript,
                 new RedisKey[] { CacheKeyHelper.GetRefreshTokenKey(userId) },
                 new RedisValue[] { JsonSerializer.Serialize(refreshPayload), TimeSpan.FromHours(refreshExpireHour).TotalMilliseconds});
 
-            var oldValue = result.IsNull ? null : (string)result!;
-
-            //查到旧值再写回redis给session做黑名单
+            if (!oldResult.IsNull)
+            {
+                var oldRefreshPayload = JsonSerializer.Deserialize<RefreshPayload>(oldResult.ToString());
+                var oldSessionId = oldRefreshPayload.SessionId;
+                await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), sessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+            }
 
             return new TokenModel
             {
@@ -68,14 +84,51 @@ return old";
             };
         }
 
-        public async Task<TokenModel> RefreshAsync(string refreshToken, CancellationToken ct = default)
+        public async Task<TokenModel> RefreshAsync(string userId, string refreshToken, Guid sessionId, CancellationToken ct = default)
         {
-
+            var refreshPayloadResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+            if (refreshPayloadResult.IsNull)
+                throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：不存在已有的登录信息");
+            var refreshPayload = JsonSerializer.Deserialize<RefreshPayload>(refreshPayloadResult.ToString());
+            if(!sessionId.Equals(refreshPayload.SessionId) || !refreshToken.ToHash_SHA256().Equals(refreshPayload.RefreshTokenHashSHA256))
+                throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：当前SessionId或RefreshToken已过期或是无效的");
+            var jwtId = Guid.NewGuid();
+            var jwtPayload = new JWTPayload(refreshPayload.UserId, refreshPayload.Email, refreshPayload.DisplayName, refreshPayload.Admin, refreshPayload.SessionId, jwtId);
+            var newAccessToken = await GetAccessTokenAsync(jwtPayload, ct);
+            var newRefreshToken = await GetRefreshTokenAsync(ct);
+            refreshPayload.RefreshTokenHashSHA256 = newRefreshToken.ToHash_SHA256();
+            await _redis.ScriptEvaluateAsync(
+                KeepTtlSetScript,
+                new RedisKey[] { CacheKeyHelper.GetRefreshTokenKey(userId) },
+                new RedisValue[] { JsonSerializer.Serialize(refreshPayload) });
+            return new TokenModel
+            {
+                AccessToken = newAccessToken,
+                RefreshToken = newRefreshToken
+            };
         }
-        
+
         public async Task RevokeAsync(string userId, CancellationToken ct = default)
         {
+            int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
+            var oldResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+            if (!oldResult.IsNull)
+            {
+                var oldRefreshPayload = JsonSerializer.Deserialize<RefreshPayload>(oldResult.ToString());
+                var oldSessionId = oldRefreshPayload.SessionId;
+                await _redis.KeyDeleteAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+                await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), oldSessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+            }
+        }
 
+        public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal)
+        {
+            var jwtPayload = claimsPrincipal.ToJWTPayload();
+            var abandonSessionResult = await _redis.StringGetAsync(CacheKeyHelper.GetAbandonSessionKey(jwtPayload.SessionId));
+            if (!abandonSessionResult.IsNull)
+            {
+                throw new KnowException(HttpStatusCode.Unauthorized, "无效的token");
+            }
         }
 
         private async Task<string> GetAccessTokenAsync(JWTPayload jwtPayLoad, CancellationToken ct = default)

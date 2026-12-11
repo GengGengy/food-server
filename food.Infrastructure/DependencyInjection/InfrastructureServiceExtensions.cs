@@ -23,7 +23,7 @@ namespace food.Infrastructure.DependencyInjection
             services.AddInfrastructureAuthentication(configuration);
             services.AddInfrastructureCors(configuration);
             loggingBuilder.ConfigureLoggingTrace(configuration);
-
+            services.ServicesRegister();
             return services;
         }
     }

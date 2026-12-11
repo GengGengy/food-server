@@ -25,26 +25,18 @@ namespace food.Infrastructure.Expand
             return claims;
         }
 
-        public static JWTPayload FromClaims(this ClaimsPrincipal principal)
+        public static JWTPayload ToJWTPayload(this ClaimsPrincipal principal)
         {
             var claims = principal.Claims;
 
             Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.JWT_ID.Equals(f.Type))?.Value, out var jwtId);
-            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.SESSION_ID.Equals(f.Type))?.Value, out var session_id);
+            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.SESSION_ID.Equals(f.Type))?.Value, out var sessionId);
             var userId = claims.FirstOrDefault(f => ClaimTypeName.USER_ID.Equals(f.Type))?.Value;
             var email = claims.FirstOrDefault(f => ClaimTypeName.EMAIL.Equals(f.Type))?.Value;
             var displayName = claims.FirstOrDefault(f => ClaimTypeName.DISPLAYNAME.Equals(f.Type))?.Value;
             bool.TryParse(claims.FirstOrDefault(f => ClaimTypeName.ADMIN.Equals(f.Type))?.Value, out var admin);
 
-            return new JWTPayload
-            {
-                SessionId = session_id,
-                JWTId = jwtId,
-                UserId = userId,
-                Email = email,
-                DisplayName = displayName,
-                Admin = admin
-            };
+            return new JWTPayload(userId, email, displayName, admin, sessionId, jwtId);
         }
     }
 

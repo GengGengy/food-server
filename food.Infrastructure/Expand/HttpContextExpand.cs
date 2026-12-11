@@ -10,7 +10,7 @@ namespace food.Infrastructure.Expand
     {
         public static JWTPayload Current(this IHttpContextAccessor _accessor)
             => _accessor.HttpContext?.User is { Identity.IsAuthenticated: true } p
-                ? p.FromClaims()
+                ? p.ToJWTPayload()
                 : new JWTPayload();
     }
 }

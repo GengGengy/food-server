@@ -30,7 +30,7 @@ namespace food.Api
             // ==========================================2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要==========================================
 
             //全局异常拦截
-            app.UseMiddleware<GlobalRequestMiddleware>();
+            app.UseMiddleware<GlobalErrorMiddleware>();
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
@@ -39,6 +39,7 @@ namespace food.Api
             // 跨域必须在认证/授权之前，且通常在路由之前
             app.UseCors();
             app.UseAuthentication();
+            app.UseMiddleware<JwtRedisMiddleware>();
             app.UseAuthorization();
             app.MapControllers();
             // 健康检查端点映射（属于宿主路由，保留在 Api）

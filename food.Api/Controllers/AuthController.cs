@@ -1,4 +1,7 @@
-﻿using food.Domain.Exceptions;
+﻿using food.Application.Auth;
+using food.Domain.Exceptions;
+using food.Domain.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
@@ -10,17 +13,41 @@ namespace food.Api.Controllers
     public class AuthController : ControllerBase
     {
         private readonly ILogger<AuthController> _logger;
+        private readonly IAuthenticator _authenticator;
 
         public AuthController(
-            ILogger<AuthController> logger)
+            ILogger<AuthController> logger, IAuthenticator authenticator)
         {
             _logger = logger;
+            _authenticator = authenticator;
         }
 
-        [HttpPost("test")]
-        public async Task test()
-        {
-            throw new KnowException(HttpStatusCode.ExpectationFailed, "sagaegaw");
-        }
+        /// <summary>
+        /// 签发token
+        /// </summary>
+        /// <param name="issueModel"></param>
+        /// <returns></returns>
+        [HttpPost("login")]
+        public async Task<TokenModel> Login([FromBody] IssueModel issueModel)
+            => await _authenticator.Login(issueModel);
+
+        /// <summary>
+        /// 刷新token
+        /// </summary>
+        /// <param name="refreshTokenModel"></param>
+        /// <returns></returns>
+        [Authorize]
+        [HttpPost("refresh")]
+        public async Task<TokenModel> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
+            => await _authenticator.RefreshLogin(refreshTokenModel);
+
+        /// <summary>
+        /// 登出
+        /// </summary>
+        /// <returns></returns>
+        [Authorize]
+        [HttpDelete("logout")]
+        public async Task Logout()
+            => await _authenticator.Logout();
     }
 }

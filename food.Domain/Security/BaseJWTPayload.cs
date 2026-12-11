@@ -9,6 +9,7 @@ namespace food.Domain.Security
     [DataContract]
     public class BaseJWTPayload
     {
+        public BaseJWTPayload() { }
         public BaseJWTPayload(string userId, string email, string displayName, bool admin)
         {
             UserId = userId;

@@ -4,7 +4,7 @@ using System.Net;
 
 namespace food.Api.Middleware
 {
-    public sealed class GlobalRequestMiddleware(RequestDelegate next, ILogger<GlobalRequestMiddleware> log)
+    public sealed class GlobalErrorMiddleware(RequestDelegate next, ILogger<GlobalErrorMiddleware> log)
     {
         public async Task InvokeAsync(HttpContext httpContext)
         {
@@ -17,7 +17,7 @@ namespace food.Api.Middleware
             {
                 log.LogError(e, $"{e.Message} [{traceId}] From {httpContext.Request.Path}");
                 httpContext.Response.StatusCode = e.HttpStatus;
-                await httpContext.Response.WriteAsync($"traceId:{traceId}：{e.Message}");
+                await httpContext.Response.WriteAsync(e.Message);
             }
             catch (Exception e) // 系统异常
             {

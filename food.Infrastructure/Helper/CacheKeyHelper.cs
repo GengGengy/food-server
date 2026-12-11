@@ -20,5 +20,10 @@ namespace food.Infrastructure.Helper
         {
             return $"verify:email:{email}";
         }
+
+        public static string GetAbandonSessionKey(Guid sessionId)
+        {
+            return $"auth:abandon_session:{sessionId}";
+        }
     }
 }
