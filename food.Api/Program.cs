@@ -24,7 +24,7 @@ namespace food.Api
             // HttpContext 访问器（表现层关注点）
             builder.Services.AddHttpContextAccessor();
             // ★ 所有基础设施服务（健康检查 / 缓存 / JWT / CORS）统一在此注册
-            builder.Services.AddInfrastructure(builder.Configuration);
+            builder.Services.AddInfrastructure(builder.Configuration, builder.Logging);
             var app = builder.Build();
 
             // ==========================================2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要==========================================
