@@ -6,32 +6,27 @@ using System.Text.Json.Serialization;
 
 namespace food.Domain.Security
 {
-    [DataContract]
     public class BaseJWTPayload
     {
         public BaseJWTPayload() { }
-        public BaseJWTPayload(string userId, string email, string displayName, bool admin)
+        public BaseJWTPayload(string userId, string email, string displayName, bool isAdmin)
         {
             UserId = userId;
             Email = email;
             DisplayName = displayName;
-            Admin = admin;
+            IsAdmin = isAdmin;
         }
 
-        [DataMember]
         [JsonPropertyName("user_id")]
         public string UserId { get; set; }
 
-        [DataMember]
         [JsonPropertyName("email")]
         public string Email { get; set; }
 
-        [DataMember]
         [JsonPropertyName("displayName")]
         public string DisplayName { get; set; }
 
-        [DataMember]
-        [JsonPropertyName("admin")]
-        public bool Admin { get; set; }
+        [JsonPropertyName("is_admin")]
+        public bool IsAdmin { get; set; }
     }
 }

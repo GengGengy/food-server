@@ -5,6 +5,8 @@ using food.Domain.Security;
 using food.Infrastructure.Expand;
 using food.Infrastructure.Helper;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
@@ -19,22 +21,29 @@ namespace food.Infrastructure.Auth
         private readonly IJwtIssuer _jwtIssuer;
         private readonly IDatabase _redis;
         private readonly IHttpContextAccessor _accessor;
-        public Authenticator(IJwtIssuer jwtIssuer, IConnectionMultiplexer connectionMultiplexer, IHttpContextAccessor accessor)
+        private readonly ILogger<Authenticator> _logger;
+        public Authenticator(IJwtIssuer jwtIssuer, IConnectionMultiplexer connectionMultiplexer, IHttpContextAccessor accessor, ILogger<Authenticator> logger)
         {
             _jwtIssuer = jwtIssuer;
             _redis = connectionMultiplexer.GetDatabase();
             _accessor = accessor;
+            _logger = logger;
         }
 
-        public async Task<TokenModel> Login(IssueModel issueModel, CancellationToken ct = default)
+        public async Task Register(RegisterModel registerModel)
+        {
+            _logger.LogWarning("Register");
+        }
+
+        public async Task<TokenModel> Login(LoginModel loginModel, CancellationToken ct = default)
         {
             //TODO 查库
             var userId = "123321";
             var email = "test@test.com";
             var displayName = "测试";
-            var admin = false;
+            var isAdmin = false;
 
-            return await _jwtIssuer.IssueAsync(userId, email, displayName, admin);
+            return await _jwtIssuer.IssueAsync(userId, email, displayName, isAdmin);
         }
 
         public async Task<TokenModel> RefreshLogin(RefreshTokenModel refreshTokenModel)
@@ -45,6 +54,7 @@ namespace food.Infrastructure.Auth
 
         public async Task Logout()
         {
+            
             var jwtPayload = _accessor.Current();
             await _jwtIssuer.RevokeAsync(jwtPayload.UserId);
         }
@@ -59,5 +69,7 @@ namespace food.Infrastructure.Auth
             var emailContent = MailMessageTemplate.GetRegisterEmailContent(verificationCode, expireMinutes);
             await MailHelper.SendByYeahAsync(email, emailTitle, emailContent);
         }
+
+
     }
 }

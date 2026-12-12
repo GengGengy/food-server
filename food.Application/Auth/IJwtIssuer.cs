@@ -14,10 +14,10 @@ namespace food.Application.Auth
         /// <param name="userId"></param>
         /// <param name="email"></param>
         /// <param name="displayName"></param>
-        /// <param name="admin"></param>
+        /// <param name="isAdmin"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
-        Task<TokenModel> IssueAsync(string userId, string email, string displayName, bool admin, CancellationToken ct = default);
+        Task<TokenModel> IssueAsync(string userId, string email, string displayName, bool isAdmin, CancellationToken ct = default);
 
         /// <summary>
         /// 使用refreshToken刷新accessToken

@@ -4,6 +4,7 @@ using food.Domain.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Win32;
 using System.Net;
 
 namespace food.Api.Controllers
@@ -23,13 +24,22 @@ namespace food.Api.Controllers
         }
 
         /// <summary>
+        /// 注册
+        /// </summary>
+        /// <param name="registerModel"></param>
+        /// <returns></returns>
+        [HttpPost("register")]
+        public async Task Register([FromBody] RegisterModel registerModel)
+            => await _authenticator.Register(registerModel);
+
+        /// <summary>
         /// 签发token
         /// </summary>
         /// <param name="issueModel"></param>
         /// <returns></returns>
         [HttpPost("login")]
-        public async Task<TokenModel> Login([FromBody] IssueModel issueModel)
-            => await _authenticator.Login(issueModel);
+        public async Task<TokenModel> Login([FromBody] LoginModel loginModel)
+            => await _authenticator.Login(loginModel);
 
         /// <summary>
         /// 刷新token

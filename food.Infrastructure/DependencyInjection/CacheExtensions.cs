@@ -13,6 +13,8 @@ namespace food.Infrastructure.DependencyInjection
             this IServiceCollection services,
             IConfiguration configuration)
         {
+            services.AddMemoryCache();
+
             services.AddSingleton<IConnectionMultiplexer>(_ =>
                 ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis")!));
 

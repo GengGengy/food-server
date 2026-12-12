@@ -1,5 +1,7 @@
 ﻿using food.Application.Auth;
 using food.Infrastructure.Auth;
+using food.Infrastructure.Database;
+using food.Infrastructure.Database.Service;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -17,6 +19,7 @@ namespace food.Infrastructure.DependencyInjection
 
             services.AddSingleton<IJwtIssuer, JwtIssuer>();
             services.AddSingleton<IAuthenticator, Authenticator>();
+            services.AddSingleton<IUserService, UserService>();
 
             return services;
         }

@@ -11,6 +11,6 @@ namespace food.Domain.Constants
         public static string USER_ID = "user_id";
         public static string EMAIL = "email";
         public static string DISPLAYNAME = "displayName";
-        public static string ADMIN = "admin";
+        public static string IS_ADMIN = "is_admin";
     }
 }
