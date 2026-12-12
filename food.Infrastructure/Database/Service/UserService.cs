@@ -1,4 +1,5 @@
 ﻿using food.Domain.Entities;
+using food.Infrastructure.Expand;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -17,9 +18,20 @@ namespace food.Infrastructure.Database.Service
             _db = db;
         }
 
-        public async Task<User> GetUserByEmail()
+        public async Task<Guid> CreateUser(string email, string password, string dispalyName)
         {
-            throw new NotImplementedException();
+            var user = new User
+            {
+                EmailLower = email.ToLowerInvariant(),
+                PasswordHash = password.ToHash_SHA256(),
+                DisplayName = dispalyName
+            };
+
+            var createUserResult = await _db.Users.AddAsync(user);
+
+            var saveResult = await _db.SaveChangesAsync();
+
+            return user.Id;
         }
     }
 }

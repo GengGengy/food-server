@@ -14,6 +14,9 @@ namespace food.Infrastructure.DependencyInjection
             this ILoggingBuilder loggingBuilder,
             IConfiguration configuration)
         {
+            if (loggingBuilder is null)
+                return loggingBuilder;
+
             loggingBuilder.Configure(options =>
             {
                 options.ActivityTrackingOptions =

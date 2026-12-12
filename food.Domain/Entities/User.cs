@@ -23,12 +23,12 @@ namespace food.Domain.Entities
         public string DisplayName { get; set; } = string.Empty;
 
         [Column("is_admin")]
-        public bool IsAdmin { get; set; }
+        public bool IsAdmin { get; set; } = false;
 
         [Column("allow_send_email")]
         public bool AllowSendEmail { get; set; } = true;
 
         [Column("created_at")]
-        public DateTimeOffset CreatedAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     }
 }
