@@ -54,18 +54,17 @@ end
             _memoryCache = memoryCache;
         }
 
-        //TODO 完善，异常处理
-        public async Task<TokenModel> IssueAsync(string userId, string email, string displayName, bool isAdmin, CancellationToken ct = default)
+        public async Task<TokenModel> IssueAsync(Guid userId, string email, bool isAdmin, CancellationToken ct = default)
         {
             var sessionId = Guid.NewGuid();
             var jwtId = Guid.NewGuid();
-            var jwtPayload = new JWTPayload(userId, email, displayName, isAdmin, sessionId, jwtId);
+            var jwtPayload = new JWTPayload(userId, email, isAdmin, sessionId, jwtId);
 
             var accessToken = await GetAccessTokenAsync(jwtPayload, ct);
             var refreshToken = await GetRefreshTokenAsync(ct);
 
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
-            var refreshPayload = new RefreshPayload(userId, email, displayName, isAdmin, sessionId, refreshToken.ToHash_SHA256());
+            var refreshPayload = new RefreshPayload(userId, email, isAdmin, sessionId, refreshToken.ToHash_SHA256());
 
             //查到旧值再写回redis给session做黑名单
             var oldResult = await _redis.ScriptEvaluateAsync(
@@ -87,7 +86,7 @@ end
             };
         }
 
-        public async Task<TokenModel> RefreshAsync(string userId, string refreshToken, Guid sessionId, CancellationToken ct = default)
+        public async Task<TokenModel> RefreshAsync(Guid userId, string refreshToken, Guid sessionId, CancellationToken ct = default)
         {
             var refreshPayloadResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
             if (refreshPayloadResult.IsNull)
@@ -96,7 +95,7 @@ end
             if(!sessionId.Equals(refreshPayload.SessionId) || !refreshToken.ToHash_SHA256().Equals(refreshPayload.RefreshTokenHashSHA256))
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：当前SessionId或RefreshToken已过期或是无效的");
             var jwtId = Guid.NewGuid();
-            var jwtPayload = new JWTPayload(refreshPayload.UserId, refreshPayload.Email, refreshPayload.DisplayName, refreshPayload.IsAdmin, refreshPayload.SessionId, jwtId);
+            var jwtPayload = new JWTPayload(refreshPayload.UserId, refreshPayload.Email, refreshPayload.IsAdmin, refreshPayload.SessionId, jwtId);
             var newAccessToken = await GetAccessTokenAsync(jwtPayload, ct);
             var newRefreshToken = await GetRefreshTokenAsync(ct);
             refreshPayload.RefreshTokenHashSHA256 = newRefreshToken.ToHash_SHA256();
@@ -111,7 +110,7 @@ end
             };
         }
 
-        public async Task RevokeAsync(string userId, CancellationToken ct = default)
+        public async Task RevokeAsync(Guid userId, CancellationToken ct = default)
         {
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
             var oldResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
@@ -124,7 +123,7 @@ end
             }
         }
 
-        public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal)
+        public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default)
         {
             var jwtPayload = claimsPrincipal.ToJWTPayload();
             var abandonSessionCacheKey = CacheKeyHelper.GetAbandonSessionKey(jwtPayload.SessionId);

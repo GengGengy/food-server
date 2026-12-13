@@ -5,14 +5,26 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace food.Tests
 {
-    public class UserUnitTest : UnitTestBase
+    public class UserUnitTest : IClassFixture<ServiceProviderFixture>
     {
-        [Fact]
-        public void AddUser()
+        private readonly ServiceProviderFixture _fixture;
+
+        // xUnit 框架会自动通过构造函数把这个 Fixture “注入”给你
+        public UserUnitTest(ServiceProviderFixture fixture)
         {
-            var userService = GetService<IUserService>();
-            var userId = userService.CreateUser("test@test.com", "geagshreawd=", "test");
-            Assert.NotNull(userId);
+            _fixture = fixture;
+        }
+
+
+        [Fact]
+        public async Task AddUser()
+        {
+            using var scope = _fixture.Provider.CreateScope();
+
+            var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+
+            // 执行测试
+            await userService.CreateUserAsync("test@test.com", "321321", "123");
         }
     }
 }

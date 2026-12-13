@@ -16,9 +16,8 @@ namespace food.Infrastructure.Expand
             {
                 new Claim(ClaimTypeName.SESSION_ID, userClaims.SessionId.ToString()),
                 new Claim(ClaimTypeName.JWT_ID, userClaims.JWTId.ToString()),
-                new Claim(ClaimTypeName.USER_ID, userClaims.UserId),
+                new Claim(ClaimTypeName.USER_ID, userClaims.UserId.ToString()),
                 new Claim(ClaimTypeName.EMAIL, userClaims.Email),
-                new Claim(ClaimTypeName.DISPLAYNAME, userClaims.DisplayName),
                 new Claim(ClaimTypeName.IS_ADMIN, userClaims.IsAdmin.ToString())
             };
 
@@ -31,12 +30,11 @@ namespace food.Infrastructure.Expand
 
             Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.JWT_ID.Equals(f.Type))?.Value, out var jwtId);
             Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.SESSION_ID.Equals(f.Type))?.Value, out var sessionId);
-            var userId = claims.FirstOrDefault(f => ClaimTypeName.USER_ID.Equals(f.Type))?.Value;
+            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.USER_ID.Equals(f.Type))?.Value, out var userId);
             var email = claims.FirstOrDefault(f => ClaimTypeName.EMAIL.Equals(f.Type))?.Value;
-            var displayName = claims.FirstOrDefault(f => ClaimTypeName.DISPLAYNAME.Equals(f.Type))?.Value;
             bool.TryParse(claims.FirstOrDefault(f => ClaimTypeName.IS_ADMIN.Equals(f.Type))?.Value, out var isAdmin);
 
-            return new JWTPayload(userId, email, displayName, isAdmin, sessionId, jwtId);
+            return new JWTPayload(userId, email, isAdmin, sessionId, jwtId);
         }
     }
 

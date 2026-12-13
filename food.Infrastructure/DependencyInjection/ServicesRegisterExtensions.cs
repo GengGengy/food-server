@@ -18,8 +18,8 @@ namespace food.Infrastructure.DependencyInjection
         {
 
             services.AddSingleton<IJwtIssuer, JwtIssuer>();
-            services.AddSingleton<IAuthenticator, Authenticator>();
-            services.AddSingleton<IUserService, UserService>();
+            services.AddScoped<IAuthenticator, Authenticator>();
+            services.AddScoped<IUserService, UserService>();
 
             return services;
         }

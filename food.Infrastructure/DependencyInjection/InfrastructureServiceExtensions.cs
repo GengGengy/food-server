@@ -24,6 +24,7 @@ namespace food.Infrastructure.DependencyInjection
             services.AddInfrastructureCors(configuration);
             loggingBuilder.ConfigureLoggingTrace(configuration);
             services.ServicesRegister();
+            services.AddPostgreSQL(configuration);
             return services;
         }
     }

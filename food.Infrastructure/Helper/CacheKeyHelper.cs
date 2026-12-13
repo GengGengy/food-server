@@ -6,12 +6,12 @@ namespace food.Infrastructure.Helper
 {
     public sealed class CacheKeyHelper
     {
-        public static string GetSessionKey(string userId)
+        public static string GetSessionKey(Guid userId)
         {
             return $"auth:session:{userId}";
         }
 
-        public static string GetRefreshTokenKey(string userId)
+        public static string GetRefreshTokenKey(Guid userId)
         {
             return $"auth:refreshToken:{userId}";
         }

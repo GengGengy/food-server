@@ -1,12 +1,13 @@
 using food.Api.Middleware;
 using food.Infrastructure.DependencyInjection;
+using food.Infrastructure.SystemInitializers;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 namespace food.Api
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             // 创建 Web 应用程序的主机构建器，用于配置服务（DI）和中间件管道
             var builder = WebApplication.CreateBuilder(args);
@@ -56,6 +57,8 @@ namespace food.Api
             {
                 Predicate = check => check.Tags.Contains("system")
             });
+
+            await app.Services.InitSystem();
 
             app.Run();
         }

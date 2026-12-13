@@ -10,8 +10,8 @@ namespace food.Domain.Security
     {
         public RefreshPayload() { }
 
-        public RefreshPayload(string userId, string email, string displayName, bool isAdmin, Guid sessionId, string refreshTokenHashSHA256)
-            : base(userId, email, displayName, isAdmin)
+        public RefreshPayload(Guid userId, string email, bool isAdmin, Guid sessionId, string refreshTokenHashSHA256)
+            : base(userId, email, isAdmin)
         {
             SessionId = sessionId;
             RefreshTokenHashSHA256 = refreshTokenHashSHA256;

@@ -1,4 +1,5 @@
 ﻿using food.Application.Auth;
+using food.Domain.Entities;
 using food.Domain.Exceptions;
 using food.Domain.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,15 @@ namespace food.Api.Controllers
         }
 
         /// <summary>
+        /// 获取注册邮箱验证码
+        /// </summary>
+        /// <param name="email"></param>
+        /// <returns></returns>
+        [HttpPost("send_register_verificationCode")]
+        public async Task SendRegisterEmailAsync([FromBody] EmailModel email)
+            => await _authenticator.SendRegisterEmailAsync(email.Email);
+
+        /// <summary>
         /// 注册
         /// </summary>
         /// <param name="registerModel"></param>
@@ -33,12 +43,12 @@ namespace food.Api.Controllers
             => await _authenticator.Register(registerModel);
 
         /// <summary>
-        /// 签发token
+        /// 登录-签发Token
         /// </summary>
         /// <param name="issueModel"></param>
         /// <returns></returns>
         [HttpPost("login")]
-        public async Task<TokenModel> Login([FromBody] LoginModel loginModel)
+        public async Task<UserTokenModel> Login([FromBody] LoginModel loginModel)
             => await _authenticator.Login(loginModel);
 
         /// <summary>
@@ -48,7 +58,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("refresh")]
-        public async Task<TokenModel> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
+        public async Task<UserTokenModel> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
             => await _authenticator.RefreshLogin(refreshTokenModel);
 
         /// <summary>
@@ -59,5 +69,24 @@ namespace food.Api.Controllers
         [HttpDelete("logout")]
         public async Task Logout()
             => await _authenticator.Logout();
+
+        /// <summary>
+        /// 获取当前登录用户信息
+        /// </summary>
+        /// <returns></returns>
+        [Authorize]
+        [HttpGet("user")]
+        public async Task<User> GetCurrentUserInfo()
+            => await _authenticator.GetCurrentUser();
+
+        /// <summary>
+        /// 部分修改用户数据
+        /// </summary>
+        /// <param name="modifyUserModel"></param>
+        /// <returns></returns>
+        [Authorize]
+        [HttpPatch("user")]
+        public async Task<User> ModifyCurrentUser(ModifyUserModel modifyUserModel)
+            => await _authenticator.ModifyCurrentUser(modifyUserModel);
     }
 }

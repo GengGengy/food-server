@@ -11,8 +11,8 @@ namespace food.Domain.Security
     {
         public JWTPayload() { }
 
-        public JWTPayload(string userId, string email, string displayName, bool isAdmin, Guid sessionId, Guid jwtId)
-            : base(userId, email, displayName, isAdmin)
+        public JWTPayload(Guid userId, string email, bool isAdmin, Guid sessionId, Guid jwtId)
+            : base(userId, email, isAdmin)
         {
             SessionId = sessionId;
             JWTId = jwtId;

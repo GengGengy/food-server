@@ -1,8 +1,12 @@
 ﻿using food.Domain.Entities;
+using food.Domain.Exceptions;
 using food.Infrastructure.Expand;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 
 namespace food.Infrastructure.Database.Service
@@ -18,20 +22,58 @@ namespace food.Infrastructure.Database.Service
             _db = db;
         }
 
-        public async Task<Guid> CreateUser(string email, string password, string dispalyName)
+        public async Task<Guid> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
         {
             var user = new User
             {
                 EmailLower = email.ToLowerInvariant(),
                 PasswordHash = password.ToHash_SHA256(),
-                DisplayName = dispalyName
+                DisplayName = dispalyName,
+                IsAdmin = isAdmin
             };
 
             var createUserResult = await _db.Users.AddAsync(user);
 
-            var saveResult = await _db.SaveChangesAsync();
+            try
+            {
+                var saveResult = await _db.SaveChangesAsync();
+                return user.Id;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == "23505")
+            {
+                throw new KnowException(HttpStatusCode.ExpectationFailed, "当前邮箱已经注册");
+            }
+            
+        }
 
-            return user.Id;
+        public async Task<User> GetUserByEmail(string email, CancellationToken ct = default)
+        {
+            var emailLower = email.ToLowerInvariant();
+            var user = await _db.Users.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower));
+            return user;
+        }
+
+        public async Task<User> GetUserById(Guid id)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
+            if (user == null) throw new KnowException(HttpStatusCode.ExpectationFailed, "当前用户不存在");
+            return user;
+        }
+
+        public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model)
+        {
+            var user = await GetUserById(userId);
+            if (!string.IsNullOrWhiteSpace(model.DisplayName))
+                user.DisplayName = model.DisplayName.Trim();
+            if (!string.IsNullOrWhiteSpace(model.Password))
+                user.PasswordHash = model.Password.ToHash_SHA256();
+            if (model.AllowEmail.HasValue)
+            {
+                user.AllowSendEmail = model.AllowEmail.Value;
+            }
+
+            await _db.SaveChangesAsync();
+            return user;
         }
     }
 }

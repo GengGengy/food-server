@@ -13,11 +13,10 @@ namespace food.Application.Auth
         /// </summary>
         /// <param name="userId"></param>
         /// <param name="email"></param>
-        /// <param name="displayName"></param>
         /// <param name="isAdmin"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
-        Task<TokenModel> IssueAsync(string userId, string email, string displayName, bool isAdmin, CancellationToken ct = default);
+        Task<TokenModel> IssueAsync(Guid userId, string email, bool isAdmin, CancellationToken ct = default);
 
         /// <summary>
         /// 使用refreshToken刷新accessToken
@@ -27,7 +26,7 @@ namespace food.Application.Auth
         /// <param name="sessionId"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
-        Task<TokenModel> RefreshAsync(string userId, string refreshToken, Guid sessionId, CancellationToken ct = default);
+        Task<TokenModel> RefreshAsync(Guid userId, string refreshToken, Guid sessionId, CancellationToken ct = default);
 
         /// <summary>
         /// 撤销refreshToken
@@ -35,13 +34,13 @@ namespace food.Application.Auth
         /// <param name="refreshToken"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
-        Task RevokeAsync(string userId, CancellationToken ct = default);
+        Task RevokeAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
         /// 验证token是否废弃
         /// </summary>
         /// <param name="claimsPrincipal"></param>
         /// <returns></returns>
-        Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal);
+        Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default);
     }
 }
