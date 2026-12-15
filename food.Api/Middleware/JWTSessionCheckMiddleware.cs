@@ -2,27 +2,24 @@
 using food.Domain.Constants;
 using food.Infrastructure.Helper;
 using StackExchange.Redis;
+using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
+using System.Text.Json;
 
 namespace food.Api.Middleware
 {
-    public sealed class JwtRedisMiddleware
+    public sealed class JwtRedisMiddleware(RequestDelegate next, ILogger<JwtRedisMiddleware> logger)
     {
-        private readonly RequestDelegate _next;
-
-        public JwtRedisMiddleware(RequestDelegate next)
-        {
-            _next = next;
-        }
-
         public async Task InvokeAsync(
-            HttpContext context,
+            HttpContext httpContext,
             IConnectionMultiplexer redis,
             IJwtIssuer jwtIssuer)   // 直接注入 Redis
         {
-            var claimsPrincipal = context.User;
+            var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+            var claimsPrincipal = httpContext.User;
+            logger.LogInformation($"[{traceId}] From {httpContext.Request.Path}----claimsPrincipal：{JsonSerializer.Serialize(claimsPrincipal)}");
             await jwtIssuer.CheckTokenAbandon(claimsPrincipal);
-            await _next(context);
+            await next(httpContext);
         }
     }
 }

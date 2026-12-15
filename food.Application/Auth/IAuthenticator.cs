@@ -8,12 +8,12 @@ namespace food.Application.Auth
 {
     public interface IAuthenticator
     {
-        Task Register(RegisterModel registerModel, CancellationToken ct = default);
-        Task<UserTokenModel> Login(LoginModel issueModel, CancellationToken ct = default);
-        Task<UserTokenModel> RefreshLogin(RefreshTokenModel refreshTokenModel, CancellationToken ct = default);
-        Task Logout(CancellationToken ct = default);
+        Task RegisterAsync(RegisterModel registerModel, CancellationToken ct = default);
+        Task<UserTokenModel> LoginAsync(LoginModel issueModel, CancellationToken ct = default);
+        Task<UserTokenModel> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default);
+        Task LogoutAsync(CancellationToken ct = default);
         Task SendRegisterEmailAsync(string email, CancellationToken ct = default);
-        Task<User> GetCurrentUser();
-        Task<User> ModifyCurrentUser(ModifyUserModel modifyUserModel);
+        Task<User> GetCurrentUserAsync();
+        Task<User> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel);
     }
 }

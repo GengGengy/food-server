@@ -11,7 +11,8 @@ using System.Text;
 
 namespace food.Infrastructure.Database.Service
 {
-    public class UserService : IUserService
+    //TODO 日志打点
+    public sealed class UserService : IUserService
     {
         private readonly ILogger<UserService> _logger;
         private readonly AppDbContext _db;

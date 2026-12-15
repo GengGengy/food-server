@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
@@ -29,6 +30,7 @@ namespace food.Infrastructure.Auth
         private readonly IDatabase _redis;
         private readonly IMemoryCache _memoryCache;
 
+        private readonly ILogger<JwtIssuer> _logger;
         private const string SetWithGetScript = @"
 local old = redis.call('GET', KEYS[1])
 redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
@@ -47,11 +49,12 @@ else
 end
 ";
 
-        public JwtIssuer(IConfiguration configuration, IConnectionMultiplexer connectionMultiplexer, IMemoryCache memoryCache)
+        public JwtIssuer(IConfiguration configuration, IConnectionMultiplexer connectionMultiplexer, IMemoryCache memoryCache, ILogger<JwtIssuer> logger)
         {
             _configuration = configuration;
             _redis = connectionMultiplexer.GetDatabase();
             _memoryCache = memoryCache;
+            _logger = logger;
         }
 
         public async Task<TokenModel> IssueAsync(Guid userId, string email, bool isAdmin, CancellationToken ct = default)
@@ -59,24 +62,33 @@ end
             var sessionId = Guid.NewGuid();
             var jwtId = Guid.NewGuid();
             var jwtPayload = new JWTPayload(userId, email, isAdmin, sessionId, jwtId);
+            _logger.LogInformation($"IssueAsync-jwtPayload：{JsonSerializer.Serialize(jwtPayload)}");
 
             var accessToken = await GetAccessTokenAsync(jwtPayload, ct);
             var refreshToken = await GetRefreshTokenAsync(ct);
+            _logger.LogInformation($"IssueAsync-accessToken：{accessToken}，refreshToken：{refreshToken}");
 
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
             var refreshPayload = new RefreshPayload(userId, email, isAdmin, sessionId, refreshToken.ToHash_SHA256());
+            _logger.LogInformation($"IssueAsync-refreshExpireHour：{refreshExpireHour}，refreshPayload：{JsonSerializer.Serialize(refreshPayload)}");
 
             //查到旧值再写回redis给session做黑名单
             var oldResult = await _redis.ScriptEvaluateAsync(
                 SetWithGetScript,
                 new RedisKey[] { CacheKeyHelper.GetRefreshTokenKey(userId) },
                 new RedisValue[] { JsonSerializer.Serialize(refreshPayload), TimeSpan.FromHours(refreshExpireHour).TotalMilliseconds});
+            _logger.LogInformation($"IssueAsync-oldResult：{JsonSerializer.Serialize(oldResult)}");
+
 
             if (!oldResult.IsNull)
             {
                 var oldRefreshPayload = JsonSerializer.Deserialize<RefreshPayload>(oldResult.ToString());
                 var oldSessionId = oldRefreshPayload.SessionId;
-                await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), sessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+                _logger.LogInformation($"IssueAsync-oldRefreshPayload：{JsonSerializer.Serialize(oldRefreshPayload)}，oldSessionId：{oldSessionId}");
+
+                var setAbandonSessionIdResult = await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), sessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+                _logger.LogInformation($"IssueAsync-setAbandonSessionIdResult：{JsonSerializer.Serialize(setAbandonSessionIdResult)}");
+
             }
 
             return new TokenModel
@@ -89,6 +101,8 @@ end
         public async Task<TokenModel> RefreshAsync(Guid userId, string refreshToken, Guid sessionId, CancellationToken ct = default)
         {
             var refreshPayloadResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+            _logger.LogInformation($"RefreshAsync-refreshPayloadResult：{JsonSerializer.Serialize(refreshPayloadResult)}");
+
             if (refreshPayloadResult.IsNull)
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：不存在已有的登录信息");
             var refreshPayload = JsonSerializer.Deserialize<RefreshPayload>(refreshPayloadResult.ToString());
@@ -96,13 +110,19 @@ end
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：当前SessionId或RefreshToken已过期或是无效的");
             var jwtId = Guid.NewGuid();
             var jwtPayload = new JWTPayload(refreshPayload.UserId, refreshPayload.Email, refreshPayload.IsAdmin, refreshPayload.SessionId, jwtId);
+            _logger.LogInformation($"RefreshAsync-jwtPayload：{JsonSerializer.Serialize(jwtPayload)}");
+
             var newAccessToken = await GetAccessTokenAsync(jwtPayload, ct);
             var newRefreshToken = await GetRefreshTokenAsync(ct);
+            _logger.LogInformation($"RefreshAsync-newAccessToken：{newAccessToken}，newRefreshToken：{newRefreshToken}");
+
             refreshPayload.RefreshTokenHashSHA256 = newRefreshToken.ToHash_SHA256();
-            await _redis.ScriptEvaluateAsync(
+            var scriptEvaluateResult = await _redis.ScriptEvaluateAsync(
                 KeepTtlSetScript,
                 new RedisKey[] { CacheKeyHelper.GetRefreshTokenKey(userId) },
                 new RedisValue[] { JsonSerializer.Serialize(refreshPayload) });
+            _logger.LogInformation($"RefreshAsync-scriptEvaluateResult：{JsonSerializer.Serialize(scriptEvaluateResult)}");
+
             return new TokenModel
             {
                 AccessToken = newAccessToken,
@@ -114,32 +134,48 @@ end
         {
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
             var oldResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+            _logger.LogInformation($"RevokeAsync-refreshExpireHour:{refreshExpireHour}，oldResult：{JsonSerializer.Serialize(oldResult)}");
+
             if (!oldResult.IsNull)
             {
                 var oldRefreshPayload = JsonSerializer.Deserialize<RefreshPayload>(oldResult.ToString());
                 var oldSessionId = oldRefreshPayload.SessionId;
-                await _redis.KeyDeleteAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
-                await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), oldSessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+                var keyDeleteResult = await _redis.KeyDeleteAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
+                var keySetResult = await _redis.StringSetAsync(CacheKeyHelper.GetAbandonSessionKey(oldSessionId), oldSessionId.ToString(), TimeSpan.FromHours(refreshExpireHour));
+                _logger.LogInformation($"RevokeAsync-keyDeleteResult:{JsonSerializer.Serialize(keyDeleteResult)}，keySetResult：{JsonSerializer.Serialize(keySetResult)}");
             }
         }
 
         public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default)
         {
+            _logger.LogInformation($"CheckTokenAbandon-claimsPrincipal:{JsonSerializer.Serialize(claimsPrincipal)}");
             var jwtPayload = claimsPrincipal.ToJWTPayload();
+            _logger.LogInformation($"CheckTokenAbandon-jwtPayload:{JsonSerializer.Serialize(jwtPayload)}");
+
             var abandonSessionCacheKey = CacheKeyHelper.GetAbandonSessionKey(jwtPayload.SessionId);
+            _logger.LogInformation($"CheckTokenAbandon-abandonSessionCacheKey:{abandonSessionCacheKey}");
+
             if (!_memoryCache.TryGetValue<string>(abandonSessionCacheKey, out var nextSessionId))
             {
                 var abandonSessionResult = await _redis.StringGetAsync(abandonSessionCacheKey);
+                _logger.LogInformation($"CheckTokenAbandon-abandonSessionResult:{JsonSerializer.Serialize(abandonSessionResult)}");
+
                 if (!abandonSessionResult.IsNull)
                 {
                     nextSessionId = abandonSessionResult.ToString();
                     var ttl = await _redis.KeyTimeToLiveAsync(abandonSessionCacheKey);
-                    if(ttl.HasValue)
-                        _memoryCache.Set(abandonSessionCacheKey, nextSessionId, TimeSpan.FromTicks(ttl.Value.Ticks / 2));
+                    _logger.LogInformation($"CheckTokenAbandon-ttl:{JsonSerializer.Serialize(ttl)}");
+                    if (ttl.HasValue)
+                    {
+                        var setMeoryCacheResult = _memoryCache.Set(abandonSessionCacheKey, nextSessionId, TimeSpan.FromTicks(ttl.Value.Ticks / 2));
+                        _logger.LogInformation($"CheckTokenAbandon-setMeoryCacheResult:{setMeoryCacheResult}");
+                    }
                 }
             }
+            _logger.LogInformation($"CheckTokenAbandon-nextSessionId:{nextSessionId}");
 
-            if(!string.IsNullOrEmpty(nextSessionId))
+
+            if (!string.IsNullOrEmpty(nextSessionId))
                 throw new KnowException(HttpStatusCode.Unauthorized, $"无效的token：本次登录已被废弃，原因可能是有其他设备登录");
         }
 
@@ -148,10 +184,11 @@ end
             var issuer = _configuration["JwtSettings:Issuer"]!;
             var audience = _configuration["JwtSettings:Audience"]!;
             var tokenExpirationMinutes = int.Parse(_configuration["JwtSettings:ExpireMinutes"]!);
-            var refreshTokenExpirationHours = int.Parse(_configuration["JwtSettings:RefreshExpireHour"]!);
             var secretKey = _configuration["JwtSettings:SecretKey"]!;
             var creds = new SigningCredentials(new SymmetricSecurityKey(Convert.FromBase64String(secretKey)), SecurityAlgorithms.HmacSha256);
             var claims = jwtPayLoad.ToClaimList();
+            _logger.LogInformation($"GetAccessTokenAsync-claims:{JsonSerializer.Serialize(claims)}");
+
             var accessToken = Handler.CreateToken(new SecurityTokenDescriptor
             {
                 Issuer = issuer,

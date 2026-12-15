@@ -40,7 +40,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [HttpPost("register")]
         public async Task Register([FromBody] RegisterModel registerModel)
-            => await _authenticator.Register(registerModel);
+            => await _authenticator.RegisterAsync(registerModel);
 
         /// <summary>
         /// 登录-签发Token
@@ -49,7 +49,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [HttpPost("login")]
         public async Task<UserTokenModel> Login([FromBody] LoginModel loginModel)
-            => await _authenticator.Login(loginModel);
+            => await _authenticator.LoginAsync(loginModel);
 
         /// <summary>
         /// 刷新token
@@ -59,7 +59,7 @@ namespace food.Api.Controllers
         [Authorize]
         [HttpPost("refresh")]
         public async Task<UserTokenModel> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
-            => await _authenticator.RefreshLogin(refreshTokenModel);
+            => await _authenticator.RefreshLoginAsync(refreshTokenModel);
 
         /// <summary>
         /// 登出
@@ -68,7 +68,7 @@ namespace food.Api.Controllers
         [Authorize]
         [HttpDelete("logout")]
         public async Task Logout()
-            => await _authenticator.Logout();
+            => await _authenticator.LogoutAsync();
 
         /// <summary>
         /// 获取当前登录用户信息
@@ -77,7 +77,7 @@ namespace food.Api.Controllers
         [Authorize]
         [HttpGet("user")]
         public async Task<User> GetCurrentUserInfo()
-            => await _authenticator.GetCurrentUser();
+            => await _authenticator.GetCurrentUserAsync();
 
         /// <summary>
         /// 部分修改用户数据
@@ -87,6 +87,6 @@ namespace food.Api.Controllers
         [Authorize]
         [HttpPatch("user")]
         public async Task<User> ModifyCurrentUser(ModifyUserModel modifyUserModel)
-            => await _authenticator.ModifyCurrentUser(modifyUserModel);
+            => await _authenticator.ModifyCurrentUserAsync(modifyUserModel);
     }
 }

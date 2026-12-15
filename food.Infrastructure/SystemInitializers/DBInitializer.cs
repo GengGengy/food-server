@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json;
 
 namespace food.Infrastructure.SystemInitializers
 {
@@ -18,12 +19,14 @@ namespace food.Infrastructure.SystemInitializers
             var displayName = configuration["InitSysAdmin:Name"]!;
             var email = configuration["InitSysAdmin:Email"]!;
             var password = configuration["InitSysAdmin:Password"]!;
-
+            logger.LogInformation($"SeedAdminAsync-displayName：{displayName}，email：{email}，password：{password}");
             var existSysUser = await userService.GetUserByEmail(email);
+            logger.LogInformation($"SeedAdminAsync-existSysUser：{JsonSerializer.Serialize(existSysUser)}");
 
-            if(existSysUser is null)
+            if (existSysUser is null)
             {
                 var createUserId = await userService.CreateUserAsync(email, password, displayName, true);
+                logger.LogInformation($"SeedAdminAsync-createUserId：{createUserId}");
             }
         }
     }
