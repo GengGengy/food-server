@@ -29,7 +29,7 @@ namespace food.Infrastructure.Database
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
-        Task<User> GetUserById(Guid id);
+        Task<User> GetUserById(Guid id, CancellationToken ct = default);
 
         /// <summary>
         /// 部分修改员工
@@ -37,6 +37,6 @@ namespace food.Infrastructure.Database
         /// <param name="userId"></param>
         /// <param name="model"></param>
         /// <returns></returns>
-        Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model);
+        Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default);
     }
 }

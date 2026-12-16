@@ -11,7 +11,7 @@ using System.Text;
 
 namespace food.Infrastructure.Database.Service
 {
-    //TODO 日志打点
+    //TODO 日志打点，优化代码
     public sealed class UserService : IUserService
     {
         private readonly ILogger<UserService> _logger;
@@ -54,14 +54,14 @@ namespace food.Infrastructure.Database.Service
             return user;
         }
 
-        public async Task<User> GetUserById(Guid id)
+        public async Task<User> GetUserById(Guid id, CancellationToken ct = default)
         {
             var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
             if (user == null) throw new KnowException(HttpStatusCode.ExpectationFailed, "当前用户不存在");
             return user;
         }
 
-        public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model)
+        public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default)
         {
             var user = await GetUserById(userId);
             if (!string.IsNullOrWhiteSpace(model.DisplayName))
@@ -75,6 +75,31 @@ namespace food.Infrastructure.Database.Service
 
             await _db.SaveChangesAsync();
             return user;
+        }
+
+        //TODO create加索引
+        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default)
+        {
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
+            if((lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
+                throw new ArgumentOutOfRangeException($"{nameof(lastCreateTime)} or {nameof(lastId)}", 
+                    $"Both lastCreateTime and lastId must be provided together; providing only one is not allowed.");
+
+            var query = _db.Users.AsQueryable();
+            if(lastId != default && lastCreateTime != default)
+            {
+                query = query.Where(w =>
+                    w.CreatedAt < lastCreateTime ||(w.CreatedAt == lastCreateTime && w.Id < lastId));
+            }
+
+            var userList = await query
+                .OrderByDescending(o => o.CreatedAt)
+                .ThenByDescending(o => o.Id)
+                .Take(pageSize)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return userList;
         }
     }
 }
