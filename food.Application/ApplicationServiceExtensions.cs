@@ -1,4 +1,5 @@
 using food.Application.Auth;
+using food.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace food.Application
@@ -10,7 +11,7 @@ namespace food.Application
         /// </summary>
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
-            services.AddScoped<IAuthenticator, Authenticator>();
+            services.AddScoped<IUserService, UserService>();
             return services;
         }
     }

@@ -142,7 +142,6 @@ end
 
         public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default)
         {
-            _logger.LogInformation($"CheckTokenAbandon-claimsPrincipal:{JsonSerializer.Serialize(claimsPrincipal)}");
             var jwtPayload = claimsPrincipal.ToJWTPayload();
             _logger.LogInformation($"CheckTokenAbandon-jwtPayload:{JsonSerializer.Serialize(jwtPayload)}");
 

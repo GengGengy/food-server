@@ -18,12 +18,64 @@ namespace food.Infrastructure.Database.Repository
             _db = db;
         }
 
+        public async Task<User> GetUserByEmail(string email, CancellationToken ct = default)
+        {
+            var emailLower = email.ToLowerInvariant();
+            var user = await _db.Users.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower));
+            return user;
+        }
+
+        public async Task<User> GetUserById(Guid id, CancellationToken ct = default)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
+            if (user == null) throw new KnowException( "当前用户不存在");
+            return user;
+        }
+
+        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, bool? isAdmin = null, bool? isDelete = null, DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default)
+        {
+            if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
+            if ((lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
+                throw new ArgumentOutOfRangeException($"{nameof(lastCreateTime)} or {nameof(lastId)}",
+                    $"Both lastCreateTime and lastId must be provided together; providing only one is not allowed.");
+
+            var query = _db.Users.AsQueryable();
+
+            if (isAdmin is not null)
+            {
+                query = query.Where(w => w.IsAdmin == isAdmin);
+            }
+
+            if (isDelete is not null)
+            {
+                if (isDelete.Value)
+                    query = query.Where(w => w.DeleteAt != null);
+                else
+                    query = query.Where(w => w.DeleteAt == null);
+            }
+
+            if (lastId != default && lastCreateTime != default)
+            {
+                query = query.Where(w =>
+                    w.CreatedAt < lastCreateTime || (w.CreatedAt == lastCreateTime && w.Id < lastId));
+            }
+
+            var userList = await query
+                .OrderByDescending(o => o.CreatedAt)
+                .ThenByDescending(o => o.Id)
+                .Take(pageSize)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return userList;
+        }
+
         public async Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
         {
             var user = new User
             {
                 EmailLower = email.ToLowerInvariant(),
-                PasswordHash = password.ToHash_SHA256(),
+                PasswordHash = password,
                 DisplayName = dispalyName,
                 IsAdmin = isAdmin
             };
@@ -37,9 +89,9 @@ namespace food.Infrastructure.Database.Repository
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == "23505")
             {
-                throw new KnowException( "当前邮箱已经注册");
+                throw new KnowException("当前邮箱已经注册");
             }
-            
+
         }
 
         public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default)
@@ -58,17 +110,21 @@ namespace food.Infrastructure.Database.Repository
             return user;
         }
 
-        public async Task<User> GetUserByEmail(string email, CancellationToken ct = default)
+        public async Task<User> DeleteUserAsync(Guid userId, CancellationToken ct = default)
         {
-            var emailLower = email.ToLowerInvariant();
-            var user = await _db.Users.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower));
-            return user;
-        }
+            if (userId == Guid.Empty)
+                throw new KnowException("传入User不能为空。");
 
-        public async Task<User> GetUserById(Guid id, CancellationToken ct = default)
-        {
-            var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
-            if (user == null) throw new KnowException( "当前用户不存在");
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+            if (user is null)
+                throw new KnowException("当前User不存在");
+
+            if (user.DeleteAt is null)
+            {
+                user.DeleteAt = DateTimeOffset.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
+
             return user;
         }
 

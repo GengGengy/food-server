@@ -6,7 +6,7 @@ namespace food.Application.Expand
     public static class UserExpand
     {
         public static UserResponse ToResponse(this User user)
-            => new()
+            => new UserResponse()
             {
                 Id = user.Id,
                 Email = user.EmailLower,
@@ -15,6 +15,15 @@ namespace food.Application.Expand
                 AllowSendEmail = user.AllowSendEmail,
                 CreatedAt = user.CreatedAt,
                 DeleteAt = user.DeleteAt
+            };
+
+        public static UserDirectoryItemResponse ToDirectoryItemResponse(this User user)
+            => new UserDirectoryItemResponse()
+            {
+                Id = user.Id,
+                Email = user.EmailLower,
+                DisplayName = user.DisplayName,
+                CreatedAt = user.CreatedAt
             };
     }
 }

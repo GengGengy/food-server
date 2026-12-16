@@ -8,7 +8,7 @@ using food.Infrastructure.Database.Repository;
 using food.Infrastructure.Mail;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace food.Infrastructure.DependencyInjection
+namespace food.Infrastructure
 {
     public static class ServicesRegisterExtensions
     {
