@@ -1,10 +1,6 @@
 ﻿using food.Application.Helper;
 using food.Application.Infrastructure.Cache;
 using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace food.Infrastructure.Database.Cache
 {
     public sealed class RedisVerificationCodeStore : IVerificationCodeStore

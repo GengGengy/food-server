@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Runtime.Serialization;
-using System.Text;
 using System.Text.Json.Serialization;
-using System.Timers;
 
-namespace food.Domain.Security
+namespace food.Application.Security
 {
     public sealed class JWTPayload : BaseJWTPayload
     {

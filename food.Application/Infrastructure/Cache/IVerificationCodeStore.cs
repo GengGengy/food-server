@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace food.Application.Infrastructure.Cache
+﻿namespace food.Application.Infrastructure.Cache
 {
     public interface IVerificationCodeStore
     {

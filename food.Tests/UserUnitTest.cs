@@ -1,6 +1,4 @@
 ﻿using food.Application.Infrastructure.Repository;
-using food.Infrastructure.Database;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace food.Tests

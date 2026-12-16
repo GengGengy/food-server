@@ -1,19 +1,15 @@
-﻿using food.Application.Auth;
+﻿using food.Application.Contracts.Requests;
+using food.Application.Contracts.Responses;
 using food.Application.Expand;
-using food.Application.Helper;
+using food.Application.Infrastructure;
 using food.Application.Infrastructure.Cache;
 using food.Application.Infrastructure.Certification;
 using food.Application.Infrastructure.Mail;
 using food.Application.Infrastructure.Repository;
 using food.Domain.Constants;
-using food.Domain.Entities;
 using food.Domain.Exceptions;
-using food.Domain.Security;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System.Net;
-using System.Text.Json;
 
 namespace food.Application.Auth
 {
@@ -21,7 +17,7 @@ namespace food.Application.Auth
     {
         private readonly IJwtIssuer _jwtIssuer;
         private readonly IVerificationCodeStore _verificationCodeStore;
-        private readonly IHttpContextAccessor _accessor;
+        private readonly ICurrentUser _currentUser;
         private readonly IUserRepository _userRepository;
         private readonly IConfiguration _configuration;
         private readonly IMailProvide _mailProvide;
@@ -30,7 +26,7 @@ namespace food.Application.Auth
         public Authenticator(
             IJwtIssuer jwtIssuer,
             IVerificationCodeStore verificationCodeStore,
-            IHttpContextAccessor accessor,
+            ICurrentUser currentUser,
             IUserRepository userRepository,
             IConfiguration configuration,
             IMailProvide mailProvide,
@@ -38,7 +34,7 @@ namespace food.Application.Auth
         {
             _jwtIssuer = jwtIssuer;
             _verificationCodeStore = verificationCodeStore;
-            _accessor = accessor;
+            _currentUser = currentUser;
             _userRepository = userRepository;
             _configuration = configuration;
             _mailProvide = mailProvide;
@@ -64,7 +60,7 @@ namespace food.Application.Auth
             _logger.LogInformation("Register success, userId={UserId}", createUser.Id);
         }
 
-        public async Task<UserTokenModel> LoginAsync(LoginModel loginModel, CancellationToken ct = default)
+        public async Task<UserTokenResponse> LoginAsync(LoginModel loginModel, CancellationToken ct = default)
         {
             _logger.LogInformation("Login start, email={Email}", loginModel.Email);
 
@@ -76,34 +72,34 @@ namespace food.Application.Auth
 
             var tokenModel = await _jwtIssuer.IssueAsync(user.Id, user.EmailLower, user.IsAdmin);
 
-            return new UserTokenModel
+            return new UserTokenResponse
             {
                 AccessToken = tokenModel.AccessToken,
                 RefreshToken = tokenModel.RefreshToken,
-                User = user
+                User = user.ToResponse()
             };
         }
 
-        public async Task<UserTokenModel> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default)
+        public async Task<UserTokenResponse> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default)
         {
-            var jwtPayload = _accessor.Current();
+            var jwtPayload = _currentUser.Current();
             var user = await _userRepository.GetUserById(jwtPayload.UserId);
             var tokenModel = await _jwtIssuer.RefreshAsync(
                 jwtPayload.UserId, refreshTokenModel.RefreshToken, jwtPayload.SessionId);
 
             _logger.LogInformation("RefreshLogin success, userId={UserId}", jwtPayload.UserId);
 
-            return new UserTokenModel
+            return new UserTokenResponse
             {
                 AccessToken = tokenModel.AccessToken,
                 RefreshToken = tokenModel.RefreshToken,
-                User = user
+                User = user.ToResponse()
             };
         }
 
         public async Task LogoutAsync(CancellationToken ct = default)
         {
-            var jwtPayload = _accessor.Current();
+            var jwtPayload = _currentUser.Current();
             await _jwtIssuer.RevokeAsync(jwtPayload.UserId);
             _logger.LogInformation("Logout success, userId={UserId}", jwtPayload.UserId);
         }
@@ -140,20 +136,20 @@ namespace food.Application.Auth
             _logger.LogInformation("SendRegisterEmail success, email={Email}", email);
         }
 
-        public async Task<User> GetCurrentUserAsync()
+        public async Task<UserResponse> GetCurrentUserAsync()
         {
-            var jwtPayload = _accessor.Current();
+            var jwtPayload = _currentUser.Current();
             var user = await _userRepository.GetUserById(jwtPayload.UserId);
             _logger.LogInformation("GetCurrentUser success, userId={UserId}", jwtPayload.UserId);
-            return user;
+            return user.ToResponse();
         }
 
-        public async Task<User> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel)
+        public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel)
         {
-            var jwtPayload = _accessor.Current();
+            var jwtPayload = _currentUser.Current();
             var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel);
             _logger.LogInformation("ModifyCurrentUser success, userId={UserId}", jwtPayload.UserId);
-            return user;
+            return user.ToResponse();
         }
     }
 }

@@ -1,9 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace food.Infrastructure.DependencyInjection
 {
@@ -16,13 +13,13 @@ namespace food.Infrastructure.DependencyInjection
         public static IServiceCollection AddInfrastructure(
             this IServiceCollection services,
             IConfiguration configuration,
-            ILoggingBuilder loggingBuilder)
+            ILoggingBuilder? loggingBuilder = null)
         {
             services.AddInfrastructureHealthChecks(configuration);
             services.AddInfrastructureCache(configuration);
             services.AddInfrastructureAuthentication(configuration);
             services.AddInfrastructureCors(configuration);
-            loggingBuilder.ConfigureLoggingTrace(configuration);
+            loggingBuilder?.ConfigureLoggingTrace();
             services.ServicesRegister();
             services.AddPostgreSQL(configuration);
             return services;

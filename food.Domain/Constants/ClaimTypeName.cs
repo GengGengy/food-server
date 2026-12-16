@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿
 namespace food.Domain.Constants
 {
     public static class ClaimTypeName

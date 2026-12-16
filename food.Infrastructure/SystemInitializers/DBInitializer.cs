@@ -1,12 +1,7 @@
-﻿using food.Domain.Entities;
-using food.Infrastructure.Database;
-using food.Infrastructure.Database.Repository;
+﻿using food.Infrastructure.Database.Repository;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Text.Json;
 
 namespace food.Infrastructure.SystemInitializers

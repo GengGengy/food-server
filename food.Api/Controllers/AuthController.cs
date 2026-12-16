@@ -1,12 +1,8 @@
 ﻿using food.Application.Auth;
-using food.Domain.Entities;
-using food.Domain.Exceptions;
-using food.Domain.Security;
+using food.Application.Contracts.Requests;
+using food.Application.Contracts.Responses;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Win32;
-using System.Net;
 
 namespace food.Api.Controllers
 {
@@ -14,13 +10,10 @@ namespace food.Api.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly ILogger<AuthController> _logger;
         private readonly IAuthenticator _authenticator;
 
-        public AuthController(
-            ILogger<AuthController> logger, IAuthenticator authenticator)
+        public AuthController(IAuthenticator authenticator)
         {
-            _logger = logger;
             _authenticator = authenticator;
         }
 
@@ -48,7 +41,7 @@ namespace food.Api.Controllers
         /// <param name="issueModel"></param>
         /// <returns></returns>
         [HttpPost("login")]
-        public async Task<UserTokenModel> Login([FromBody] LoginModel loginModel)
+        public async Task<UserTokenResponse> Login([FromBody] LoginModel loginModel)
             => await _authenticator.LoginAsync(loginModel);
 
         /// <summary>
@@ -58,7 +51,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("refresh")]
-        public async Task<UserTokenModel> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
+        public async Task<UserTokenResponse> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
             => await _authenticator.RefreshLoginAsync(refreshTokenModel);
 
         /// <summary>
@@ -76,7 +69,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("user")]
-        public async Task<User> GetCurrentUserInfo()
+        public async Task<UserResponse> GetCurrentUserInfo()
             => await _authenticator.GetCurrentUserAsync();
 
         /// <summary>
@@ -86,7 +79,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPatch("user")]
-        public async Task<User> ModifyCurrentUser(ModifyUserModel modifyUserModel)
+        public async Task<UserResponse> ModifyCurrentUser(ModifyUserModel modifyUserModel)
             => await _authenticator.ModifyCurrentUserAsync(modifyUserModel);
     }
 }

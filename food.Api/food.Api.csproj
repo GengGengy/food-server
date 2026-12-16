@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <ProjectReference Include="..\food.Application\food.Application.csproj" />
     <ProjectReference Include="..\food.Domain\food.Domain.csproj" />
     <ProjectReference Include="..\food.Infrastructure\food.Infrastructure.csproj" />
   </ItemGroup>

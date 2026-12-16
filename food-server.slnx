@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="food.Api/food.Api.csproj">
       <BuildDependency Project="food.Application/food.Application.csproj" />
+      <BuildDependency Project="food.Domain/food.Domain.csproj" />
+      <BuildDependency Project="food.Infrastructure/food.Infrastructure.csproj" />
     </Project>
     <Project Path="food.Application/food.Application.csproj">
       <BuildDependency Project="food.Domain/food.Domain.csproj" />
@@ -14,9 +16,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="food.Tests/food.Tests.csproj">
-      <BuildDependency Project="food.Api/food.Api.csproj" />
       <BuildDependency Project="food.Application/food.Application.csproj" />
-      <BuildDependency Project="food.Domain/food.Domain.csproj" />
       <BuildDependency Project="food.Infrastructure/food.Infrastructure.csproj" />
     </Project>
   </Folder>

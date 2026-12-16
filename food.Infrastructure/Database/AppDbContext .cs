@@ -1,8 +1,5 @@
 ﻿using food.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace food.Infrastructure.Database
 {
@@ -16,5 +13,11 @@ namespace food.Infrastructure.Database
         public DbSet<Space> Spaces => Set<Space>();
         public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
         public DbSet<SpaceMemberNote> SpaceMemberNotes => Set<SpaceMemberNote>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        }
     }
 }

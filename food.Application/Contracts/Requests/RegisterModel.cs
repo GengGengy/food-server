@@ -1,15 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Runtime.Serialization;
-using System.Text;
 using System.Text.Json.Serialization;
 
-namespace food.Domain.Security
+namespace food.Application.Contracts.Requests
 {
     public sealed class RegisterModel : LoginModel
     {
-
         [JsonPropertyName("displayName")]
         [Required(ErrorMessage = "昵称不允许为空")]
         [MaxLength(30, ErrorMessage = "昵称不允许超过30个字符")]

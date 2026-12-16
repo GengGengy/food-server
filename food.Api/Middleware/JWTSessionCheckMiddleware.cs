@@ -1,18 +1,12 @@
 ﻿using food.Application.Infrastructure.Certification;
-using food.Domain.Constants;
-using StackExchange.Redis;
 using System.Diagnostics;
-using System.IdentityModel.Tokens.Jwt;
 using System.Text.Json;
 
 namespace food.Api.Middleware
 {
     public sealed class JwtRedisMiddleware(RequestDelegate next, ILogger<JwtRedisMiddleware> logger)
     {
-        public async Task InvokeAsync(
-            HttpContext httpContext,
-            IConnectionMultiplexer redis,
-            IJwtIssuer jwtIssuer)   // 直接注入 Redis
+        public async Task InvokeAsync(HttpContext httpContext, IJwtIssuer jwtIssuer)
         {
             var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
             var claimsPrincipal = httpContext.User;

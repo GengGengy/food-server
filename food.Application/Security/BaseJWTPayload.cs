@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Runtime.Serialization;
-using System.Text;
 using System.Text.Json.Serialization;
 
-namespace food.Domain.Security
+namespace food.Application.Security
 {
     public class BaseJWTPayload
     {
         public BaseJWTPayload() { }
+
         public BaseJWTPayload(Guid userId, string email, bool isAdmin)
         {
             UserId = userId;

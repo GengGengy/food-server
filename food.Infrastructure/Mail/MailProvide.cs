@@ -5,10 +5,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
-using System;
-using System.Collections.Generic;
 using System.Net;
-using System.Text;
 
 namespace food.Infrastructure.Mail
 {
@@ -30,14 +27,12 @@ namespace food.Infrastructure.Mail
             var section = _config.GetSection("MailSettings:Yeah");
             var host = section["SMTP"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:SMTP");
             var account = section["Account"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:Account");
-            var password = section["Password"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:Password");
             var authorizationCode = section["AuthorizationCode"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:AuthorizationCode");
             var port = section["Port"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:Port");
             var useSsl = section["EnableSsl"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:EnableSsl");
 
             try
             {
-                _ = password;
                 var portValue = int.Parse(port);
                 var enableSsl = bool.Parse(useSsl);
                 var socketOptions = enableSsl

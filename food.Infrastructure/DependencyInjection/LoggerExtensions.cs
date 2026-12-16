@@ -1,22 +1,11 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Microsoft.Extensions.Logging;
 
 namespace food.Infrastructure.DependencyInjection
 {
     public static class LoggerExtensions
     {
-        public static ILoggingBuilder ConfigureLoggingTrace(
-            this ILoggingBuilder loggingBuilder,
-            IConfiguration configuration)
+        public static ILoggingBuilder ConfigureLoggingTrace(this ILoggingBuilder loggingBuilder)
         {
-            if (loggingBuilder is null)
-                return loggingBuilder;
-
             loggingBuilder.Configure(options =>
             {
                 options.ActivityTrackingOptions =

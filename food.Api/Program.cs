@@ -1,7 +1,11 @@
+using food.Api.Identity;
 using food.Api.Middleware;
+using food.Application;
+using food.Application.Infrastructure;
 using food.Infrastructure.DependencyInjection;
 using food.Infrastructure.SystemInitializers;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using System.Text.Json.Serialization;
 
 namespace food.Api
 {
@@ -19,11 +23,18 @@ namespace food.Api
                 .ConfigureApiBehaviorOptions(options =>
                 {
                     options.InvalidModelStateResponseFactory = ValidationResponseFactory.CreateResponse;
+                })
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
                 });
             // OpenAPI（.NET 9 内置）
             builder.Services.AddOpenApi();
-            // HttpContext 访问器（表现层关注点）
+            // HttpContext 访问器与当前用户上下文（表现层关注点）
             builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+            // Application 用例服务
+            builder.Services.AddApplication();
             // ★ 所有基础设施服务（健康检查 / 缓存 / JWT / CORS）统一在此注册
             builder.Services.AddInfrastructure(builder.Configuration, builder.Logging);
             var app = builder.Build();

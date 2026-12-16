@@ -1,10 +1,6 @@
 ﻿using food.Domain.Constants;
-using food.Domain.Security;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
+using food.Application.Security;
 using System.Security.Claims;
-using System.Text;
 
 namespace food.Application.Expand
 {
