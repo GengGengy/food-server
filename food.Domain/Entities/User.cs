@@ -36,8 +36,12 @@ namespace food.Domain.Entities
         public bool AllowSendEmail { get; set; } = true;
 
         [Column("created_at")]
-        [JsonPropertyName("CreateAt")]
+        [JsonPropertyName("createAt")]
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+        [Column("delete_at")]
+        [JsonPropertyName("deleteAt")]
+        public DateTimeOffset? DeleteAt { get; set; }
     }
 
     public class ModifyUserModel()

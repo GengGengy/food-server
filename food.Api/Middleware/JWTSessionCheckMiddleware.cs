@@ -1,6 +1,5 @@
-﻿using food.Application.Auth;
+﻿using food.Application.Infrastructure.Certification;
 using food.Domain.Constants;
-using food.Infrastructure.Helper;
 using StackExchange.Redis;
 using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;

@@ -1,4 +1,5 @@
-﻿using food.Domain.Exceptions;
+﻿using food.Application.Infrastructure.Mail;
+using food.Domain.Exceptions;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -9,18 +10,18 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text;
 
-namespace food.Infrastructure.Helper
+namespace food.Infrastructure.Mail
 {
-    public static class MailHelper
+    public sealed class MailProvide : IMailProvide
     {
-        private static IConfiguration? _config;
+        private readonly IConfiguration _config;
 
-        public static void InitConfig(IConfiguration config)
+        public MailProvide(IConfiguration config)
         {
             _config = config;
         }
 
-        public static async Task SendByYeahAsync(string mailTo, string mailTitle, string mailContent,
+        public async Task SendByYeahAsync(string mailTo, string mailTitle, string mailContent,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(mailTo))

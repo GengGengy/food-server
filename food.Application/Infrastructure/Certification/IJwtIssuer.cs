@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Text;
 
-namespace food.Application.Auth
+namespace food.Application.Infrastructure.Certification
 {
     public interface IJwtIssuer
     {

@@ -1,7 +1,12 @@
 ﻿using food.Application.Auth;
-using food.Infrastructure.Auth;
+using food.Application.Infrastructure.Cache;
+using food.Application.Infrastructure.Certification;
+using food.Application.Infrastructure.Mail;
+using food.Infrastructure.Certification;
 using food.Infrastructure.Database;
-using food.Infrastructure.Database.Service;
+using food.Infrastructure.Database.Cache;
+using food.Infrastructure.Database.Repository;
+using food.Infrastructure.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,7 +24,9 @@ namespace food.Infrastructure.DependencyInjection
 
             services.AddSingleton<IJwtIssuer, JwtIssuer>();
             services.AddScoped<IAuthenticator, Authenticator>();
-            services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IMailProvide, MailProvide>();
+            services.AddScoped<IVerificationCodeStore, RedisVerificationCodeStore>();
+            services.AddScoped<UserRepository>();
 
             return services;
         }

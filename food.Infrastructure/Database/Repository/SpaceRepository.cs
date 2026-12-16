@@ -3,14 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace food.Infrastructure.Database.Service
+namespace food.Infrastructure.Database.Repository
 {
-    public sealed class SpaceService : ISpaceService
+    public sealed class SpaceRepository
     {
-        private readonly ILogger<SpaceService> _logger;
+        private readonly ILogger<SpaceRepository> _logger;
         private readonly AppDbContext _db;
 
-        public SpaceService(ILogger<SpaceService> logger, AppDbContext db)
+        public SpaceRepository(ILogger<SpaceRepository> logger, AppDbContext db)
         {
             _logger = logger;
             _db = db;

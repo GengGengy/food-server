@@ -1,8 +1,8 @@
-﻿using food.Application.Auth;
+﻿using food.Application.Expand;
+using food.Application.Helper;
+using food.Application.Infrastructure.Certification;
 using food.Domain.Exceptions;
 using food.Domain.Security;
-using food.Infrastructure.Expand;
-using food.Infrastructure.Helper;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -21,7 +21,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace food.Infrastructure.Auth
+namespace food.Infrastructure.Certification
 {
     public sealed class JwtIssuer : IJwtIssuer
     {

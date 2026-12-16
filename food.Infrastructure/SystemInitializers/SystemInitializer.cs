@@ -15,7 +15,6 @@ namespace food.Infrastructure.SystemInitializers
             var logger = services.GetRequiredService<ILogger<SystemInitializerLogger>>();
             var configuration = services.GetRequiredService<IConfiguration>();
             await services.SeedAdminAsync(configuration, logger);
-            await StaticInitializer.InitStaticDep(configuration);
         }
     }
 

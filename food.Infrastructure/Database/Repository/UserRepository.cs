@@ -1,6 +1,7 @@
-﻿using food.Domain.Entities;
+﻿using food.Application.Expand;
+using food.Application.Infrastructure.Repository;
+using food.Domain.Entities;
 using food.Domain.Exceptions;
-using food.Infrastructure.Expand;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -9,21 +10,21 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text;
 
-namespace food.Infrastructure.Database.Service
+namespace food.Infrastructure.Database.Repository
 {
     //TODO 日志打点，优化代码
-    public sealed class UserService : IUserService
+    public sealed class UserRepository : IUserRepository
     {
-        private readonly ILogger<UserService> _logger;
+        private readonly ILogger<UserRepository> _logger;
         private readonly AppDbContext _db;
 
-        public UserService(ILogger<UserService> logger, AppDbContext db)
+        public UserRepository(ILogger<UserRepository> logger, AppDbContext db)
         {
             _logger = logger;
             _db = db;
         }
 
-        public async Task<Guid> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
+        public async Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
         {
             var user = new User
             {
@@ -38,27 +39,13 @@ namespace food.Infrastructure.Database.Service
             try
             {
                 var saveResult = await _db.SaveChangesAsync();
-                return user.Id;
+                return user;
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == "23505")
             {
-                throw new KnowException(HttpStatusCode.ExpectationFailed, "当前邮箱已经注册");
+                throw new KnowException( "当前邮箱已经注册");
             }
             
-        }
-
-        public async Task<User> GetUserByEmail(string email, CancellationToken ct = default)
-        {
-            var emailLower = email.ToLowerInvariant();
-            var user = await _db.Users.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower));
-            return user;
-        }
-
-        public async Task<User> GetUserById(Guid id, CancellationToken ct = default)
-        {
-            var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
-            if (user == null) throw new KnowException(HttpStatusCode.ExpectationFailed, "当前用户不存在");
-            return user;
         }
 
         public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default)
@@ -77,8 +64,39 @@ namespace food.Infrastructure.Database.Service
             return user;
         }
 
-        //TODO create加索引
-        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default)
+        public async Task<User> DeleteUserAsync(Guid userId, CancellationToken ct = default)
+        {
+            if (userId == Guid.Empty)
+                throw new KnowException("传入User不能为空。");
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+            if (user is null)
+                throw new KnowException("当前User不存在");
+
+            if (user.DeleteAt is null)
+            {
+                user.DeleteAt = DateTimeOffset.UtcNow;
+                await _db.SaveChangesAsync(ct);
+            }
+
+            return user;
+        }
+
+        public async Task<User> GetUserByEmail(string email, CancellationToken ct = default)
+        {
+            var emailLower = email.ToLowerInvariant();
+            var user = await _db.Users.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower));
+            return user;
+        }
+
+        public async Task<User> GetUserById(Guid id, CancellationToken ct = default)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(f => id.Equals(f.Id));
+            if (user == null) throw new KnowException( "当前用户不存在");
+            return user;
+        }
+
+        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, bool? isAdmin = null, bool? isDelete = null, DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default)
         {
             if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
             if((lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
@@ -86,7 +104,21 @@ namespace food.Infrastructure.Database.Service
                     $"Both lastCreateTime and lastId must be provided together; providing only one is not allowed.");
 
             var query = _db.Users.AsQueryable();
-            if(lastId != default && lastCreateTime != default)
+
+            if (isAdmin is not null)
+            {
+                query = query.Where(w => w.IsAdmin == isAdmin);
+            }
+
+            if(isDelete is not null)
+            {
+                if(isDelete.Value)
+                    query = query.Where(w => w.DeleteAt != null);
+                else
+                    query = query.Where(w => w.DeleteAt == null);
+            }
+
+            if (lastId != default && lastCreateTime != default)
             {
                 query = query.Where(w =>
                     w.CreatedAt < lastCreateTime ||(w.CreatedAt == lastCreateTime && w.Id < lastId));

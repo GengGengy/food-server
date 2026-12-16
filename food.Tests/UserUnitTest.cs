@@ -1,5 +1,5 @@
-﻿using food.Infrastructure.Database;
-using food.Infrastructure.Database.Service;
+﻿using food.Application.Infrastructure.Repository;
+using food.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +21,7 @@ namespace food.Tests
         {
             using var scope = _fixture.Provider.CreateScope();
 
-            var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+            var userService = scope.ServiceProvider.GetRequiredService<IUserRepository>();
 
             // 执行测试
             await userService.CreateUserAsync("test@test.com", "321321", "123");

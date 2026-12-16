@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text;
 
-namespace food.Infrastructure.Expand
+namespace food.Application.Expand
 {
     public static class ClaimsExpand
     {

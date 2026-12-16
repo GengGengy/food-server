@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace food.Infrastructure.Helper
+namespace food.Application.Helper
 {
     public sealed class CacheKeyHelper
     {

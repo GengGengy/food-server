@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace food.Infrastructure.Expand
+namespace food.Application.Expand
 {
     public static class IntExpand
     {
