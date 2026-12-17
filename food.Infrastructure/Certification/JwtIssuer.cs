@@ -3,7 +3,7 @@ using food.Application.Helper;
 using food.Application.Infrastructure.Certification;
 using food.Domain.Exceptions;
 using food.Application.Security;
-using Microsoft.AspNetCore.WebUtilities;
+using System.Buffers.Text;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -196,7 +196,7 @@ end
         private async Task<string> GetRefreshTokenAsync(CancellationToken ct = default)
         {
             var bytes = RandomNumberGenerator.GetBytes(32);
-            return WebEncoders.Base64UrlEncode(bytes);
+            return Base64Url.EncodeToString(bytes);
         }
 
 

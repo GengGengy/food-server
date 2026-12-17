@@ -18,7 +18,7 @@ namespace food.Tests
                 .AddJsonFile("appsettingsTest.json", optional: false)
                 .Build();
 
-            services.AddInfrastructure(config, null);
+            services.AddInfrastructure(config);
             Provider = services.BuildServiceProvider();
         }
 

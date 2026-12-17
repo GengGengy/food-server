@@ -11,6 +11,7 @@ namespace food.Application
         /// </summary>
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
+            services.AddScoped<IAuthenticator, Authenticator>();
             services.AddScoped<IUserService, UserService>();
             return services;
         }

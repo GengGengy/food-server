@@ -1,13 +1,11 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
-namespace food.Infrastructure.DependencyInjection
+namespace food.Api.Extensions
 {
     public static class AuthenticationExtensions
     {
-        public static IServiceCollection AddInfrastructureAuthentication(
+        public static IServiceCollection AddJwtAuthentication(
             this IServiceCollection services,
             IConfiguration configuration)
         {

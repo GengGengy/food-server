@@ -1,17 +1,16 @@
+using food.Api.Extensions;
 using food.Api.Identity;
 using food.Api.Middleware;
 using food.Application;
 using food.Application.Infrastructure;
 using food.Infrastructure.DependencyInjection;
-using food.Infrastructure.SystemInitializers;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json.Serialization;
 
 namespace food.Api
 {
     public class Program
     {
-        public static async Task Main(string[] args)
+        public static void Main(string[] args)
         {
             // 创建 Web 应用程序的主机构建器，用于配置服务（DI）和中间件管道
             var builder = WebApplication.CreateBuilder(args);
@@ -33,10 +32,15 @@ namespace food.Api
             // HttpContext 访问器与当前用户上下文（表现层关注点）
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+            // Web 宿主关注点：认证 / 跨域 / 健康检查 / 日志
+            builder.Services.AddJwtAuthentication(builder.Configuration);
+            builder.Services.AddApiCors(builder.Configuration);
+            builder.Services.AddApiHealthChecks(builder.Configuration);
+            builder.Logging.ConfigureApiLogging();
             // Application 用例服务
             builder.Services.AddApplication();
-            // ★ 所有基础设施服务（健康检查 / 缓存 / JWT / CORS）统一在此注册
-            builder.Services.AddInfrastructure(builder.Configuration, builder.Logging);
+            // 基础设施：缓存 / 数据库 / 仓储 / 邮件 / 启动初始化
+            builder.Services.AddInfrastructure(builder.Configuration);
             var app = builder.Build();
 
             // ==========================================2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要==========================================
@@ -54,22 +58,7 @@ namespace food.Api
             app.UseMiddleware<JwtRedisMiddleware>();
             app.UseAuthorization();
             app.MapControllers();
-            // 健康检查端点映射（属于宿主路由，保留在 Api）
-            app.MapHealthChecks("/health");
-            app.MapHealthChecks("/health/db", new HealthCheckOptions
-            {
-                Predicate = check => check.Tags.Contains("db")
-            });
-            app.MapHealthChecks("/health/cache", new HealthCheckOptions
-            {
-                Predicate = check => check.Tags.Contains("cache")
-            });
-            app.MapHealthChecks("/health/system", new HealthCheckOptions
-            {
-                Predicate = check => check.Tags.Contains("system")
-            });
-
-            await app.Services.InitSystem();
+            app.MapApiHealthChecks();
 
             app.Run();
         }

@@ -1,27 +1,25 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using food.Infrastructure;
+using food.Infrastructure.SystemInitializers;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 
 namespace food.Infrastructure.DependencyInjection
 {
+    /// <summary>
+    /// 只注册与宿主无关的基础设施：缓存、数据库、仓储与邮件。
+    /// Web 宿主关注点（认证、CORS、健康检查、日志）由 Api 自行配置。
+    /// </summary>
     public static class InfrastructureServiceExtensions
     {
-        /// <summary>
-        /// 注册所有基础设施服务：健康检查、缓存、认证、跨域。
-        /// Api 层只需调用此方法，无需感知具体实现。
-        /// </summary>
         public static IServiceCollection AddInfrastructure(
             this IServiceCollection services,
-            IConfiguration configuration,
-            ILoggingBuilder? loggingBuilder = null)
+            IConfiguration configuration)
         {
-            services.AddInfrastructureHealthChecks(configuration);
             services.AddInfrastructureCache(configuration);
-            services.AddInfrastructureAuthentication(configuration);
-            services.AddInfrastructureCors(configuration);
-            loggingBuilder?.ConfigureLoggingTrace();
             services.ServicesRegister();
             services.AddPostgreSQL(configuration);
+            services.Insert(0, ServiceDescriptor.Singleton<IHostedService, DatabaseInitializerHostedService>());
             return services;
         }
     }

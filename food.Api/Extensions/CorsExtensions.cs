@@ -1,11 +1,8 @@
-﻿using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
-namespace food.Infrastructure.DependencyInjection
+namespace food.Api.Extensions
 {
     public static class CorsExtensions
     {
-        public static IServiceCollection AddInfrastructureCors(
+        public static IServiceCollection AddApiCors(
             this IServiceCollection services,
             IConfiguration configuration)
         {

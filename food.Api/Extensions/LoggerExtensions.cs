@@ -1,10 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
-
-namespace food.Infrastructure.DependencyInjection
+namespace food.Api.Extensions
 {
     public static class LoggerExtensions
     {
-        public static ILoggingBuilder ConfigureLoggingTrace(this ILoggingBuilder loggingBuilder)
+        public static ILoggingBuilder ConfigureApiLogging(this ILoggingBuilder loggingBuilder)
         {
             loggingBuilder.Configure(options =>
             {
