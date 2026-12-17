@@ -27,7 +27,7 @@ namespace food.Application.Users
         /// <returns></returns>
         public async Task<List<UserResponse>> AdminGetAllUsersByPage()
         {
-
+            throw new NotImplementedException();
         }
 
         /// <summary>
@@ -36,6 +36,7 @@ namespace food.Application.Users
         /// <returns></returns>
         public async Task<UserResponse> AdminCreateUser()
         {
+            throw new NotImplementedException();
 
         }
 
@@ -45,6 +46,7 @@ namespace food.Application.Users
         /// <returns></returns>
         public async Task<UserResponse> AdminModifyUser()
         {
+            throw new NotImplementedException();
 
         }
 
@@ -54,15 +56,17 @@ namespace food.Application.Users
         /// <returns></returns>
         public async Task AdminDeleteUser()
         {
+            throw new NotImplementedException();
 
         }
-        
+
         /// <summary>
         /// 用户获取全部用户选项
         /// </summary>
         /// <returns></returns>
         public async Task<UserDirectoryItemResponse> GetUserDirectoryItemListByPage()
         {
+            throw new NotImplementedException();
 
         }
     }
