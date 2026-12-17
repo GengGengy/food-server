@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-namespace food.Api.Middleware
+namespace food.Api.Validation
 {
     /// <summary>
     /// 统一处理模型绑定/校验失败时的响应格式

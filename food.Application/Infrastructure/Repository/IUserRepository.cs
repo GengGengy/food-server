@@ -9,8 +9,8 @@ namespace food.Application.Infrastructure.Repository
 
         Task<User> GetUserById(Guid id, CancellationToken ct = default);
 
-        Task<List<User>> GetUserListByLastIdAsync(int pageSize, bool? isAdmin = null, bool? isDelete = null,
-            DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default);
+        Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,
+             bool? isAdmin = null, bool? isDelete = null, CancellationToken ct = default);
     
         Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default);
 

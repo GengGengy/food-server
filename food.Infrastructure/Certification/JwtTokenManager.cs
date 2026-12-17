@@ -1,15 +1,16 @@
 ﻿using food.Application.Expand;
 using food.Application.Helper;
 using food.Application.Infrastructure.Certification;
-using food.Domain.Exceptions;
+using food.Application.Infrastructure.Repository;
 using food.Application.Security;
-using System.Buffers.Text;
+using food.Domain.Exceptions;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
+using System.Buffers.Text;
 using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -17,14 +18,14 @@ using System.Text.Json;
 
 namespace food.Infrastructure.Certification
 {
-    public sealed class JwtIssuer : IJwtIssuer
+    public sealed class JwtTokenManager : IJwtTokenManager
     {
         private readonly IConfiguration _configuration;
         private static readonly JsonWebTokenHandler Handler = new JsonWebTokenHandler();
         private readonly IDatabase _redis;
         private readonly IMemoryCache _memoryCache;
 
-        private readonly ILogger<JwtIssuer> _logger;
+        private readonly ILogger<JwtTokenManager> _logger;
         private const string SetWithGetScript = @"
 local old = redis.call('GET', KEYS[1])
 redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
@@ -43,12 +44,12 @@ else
 end
 ";
 
-        public JwtIssuer(IConfiguration configuration, IConnectionMultiplexer connectionMultiplexer, IMemoryCache memoryCache, ILogger<JwtIssuer> logger)
+        public JwtTokenManager(IConfiguration configuration, IConnectionMultiplexer connectionMultiplexer, IMemoryCache memoryCache, ILogger<JwtTokenManager> logger)
         {
             _configuration = configuration;
             _redis = connectionMultiplexer.GetDatabase();
             _memoryCache = memoryCache;
-            _logger = logger;
+			_logger = logger;
         }
 
         public async Task<TokenModel> IssueAsync(Guid userId, string email, bool isAdmin, CancellationToken ct = default)
@@ -140,32 +141,31 @@ end
             }
         }
 
-        public async Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default)
+        public async Task CheckTokenAbandonAsync(JWTPayload jwtPayload, CancellationToken ct = default)
         {
-            var jwtPayload = claimsPrincipal.ToJWTPayload();
-            _logger.LogInformation($"CheckTokenAbandon-jwtPayload:{JsonSerializer.Serialize(jwtPayload)}");
+            _logger.LogInformation($"CheckTokenAbandonAsync-jwtPayload:{JsonSerializer.Serialize(jwtPayload)}");
 
             var abandonSessionCacheKey = CacheKeyHelper.GetAbandonSessionKey(jwtPayload.SessionId);
-            _logger.LogInformation($"CheckTokenAbandon-abandonSessionCacheKey:{abandonSessionCacheKey}");
+            _logger.LogInformation($"CheckTokenAbandonAsync-abandonSessionCacheKey:{abandonSessionCacheKey}");
 
             if (!_memoryCache.TryGetValue<string>(abandonSessionCacheKey, out var nextSessionId))
             {
                 var abandonSessionResult = await _redis.StringGetAsync(abandonSessionCacheKey);
-                _logger.LogInformation($"CheckTokenAbandon-abandonSessionResult:{JsonSerializer.Serialize(abandonSessionResult)}");
+                _logger.LogInformation($"CheckTokenAbandonAsync-abandonSessionResult:{JsonSerializer.Serialize(abandonSessionResult)}");
 
                 if (!abandonSessionResult.IsNull)
                 {
                     nextSessionId = abandonSessionResult.ToString();
                     var ttl = await _redis.KeyTimeToLiveAsync(abandonSessionCacheKey);
-                    _logger.LogInformation($"CheckTokenAbandon-ttl:{JsonSerializer.Serialize(ttl)}");
+                    _logger.LogInformation($"CheckTokenAbandonAsync-ttl:{JsonSerializer.Serialize(ttl)}");
                     if (ttl.HasValue)
                     {
                         var setMeoryCacheResult = _memoryCache.Set(abandonSessionCacheKey, nextSessionId, TimeSpan.FromTicks(ttl.Value.Ticks / 2));
-                        _logger.LogInformation($"CheckTokenAbandon-setMeoryCacheResult:{setMeoryCacheResult}");
+                        _logger.LogInformation($"CheckTokenAbandonAsync-setMeoryCacheResult:{setMeoryCacheResult}");
                     }
                 }
             }
-            _logger.LogInformation($"CheckTokenAbandon-nextSessionId:{nextSessionId}");
+            _logger.LogInformation($"CheckTokenAbandonAsync-nextSessionId:{nextSessionId}");
 
 
             if (!string.IsNullOrEmpty(nextSessionId))
@@ -198,7 +198,5 @@ end
             var bytes = RandomNumberGenerator.GetBytes(32);
             return Base64Url.EncodeToString(bytes);
         }
-
-
     }
 }

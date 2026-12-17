@@ -1,4 +1,7 @@
-﻿using food.Application.Contracts.Responses;
+﻿using food.Application.Contracts.Requests;
+using food.Application.Contracts.Responses;
+using food.Application.Expand;
+using food.Application.Helper;
 using food.Application.Infrastructure;
 using food.Application.Infrastructure.Repository;
 using Microsoft.Extensions.Logging;
@@ -21,13 +24,29 @@ namespace food.Application.Users
             _currentUser = currentUser;
         }
 
-        /// <summary>
-        /// 管理员获取全部用户，包含未删除
-        /// </summary>
-        /// <returns></returns>
-        public async Task<List<UserResponse>> AdminGetAllUsersByPage()
+        public async Task<UserResponse> GetCurrentUserAsync()
         {
-            throw new NotImplementedException();
+            var jwtPayload = _currentUser.Current();
+            var user = await _userRepository.GetUserById(jwtPayload.UserId);
+            _logger.LogInformation("GetCurrentUser success, userId={UserId}", jwtPayload.UserId);
+            return user.ToResponse();
+        }
+
+        public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel)
+        {
+            var jwtPayload = _currentUser.Current();
+            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel);
+            _logger.LogInformation("ModifyCurrentUser success, userId={UserId}", jwtPayload.UserId);
+            return user.ToResponse();
+        }
+
+        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage(int pageSize, string? cursor = null)
+        {
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id);
+
+            var lastUser = allUser.LastOrDefault();
+            return new CursorTimeIdPageResponse<UserResponse>(allUser.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
         }
 
         /// <summary>

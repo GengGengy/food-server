@@ -32,7 +32,7 @@ namespace food.Infrastructure.Database.Repository
             return user;
         }
 
-        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, bool? isAdmin = null, bool? isDelete = null, DateTimeOffset lastCreateTime = default, Guid lastId = default, CancellationToken ct = default)
+        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default, bool? isAdmin = null, bool? isDelete = null, CancellationToken ct = default)
         {
             if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
             if ((lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
@@ -41,12 +41,12 @@ namespace food.Infrastructure.Database.Repository
 
             var query = _db.Users.AsQueryable();
 
-            if (isAdmin is not null)
+            if (isAdmin.HasValue)
             {
                 query = query.Where(w => w.IsAdmin == isAdmin);
             }
 
-            if (isDelete is not null)
+            if (isDelete.HasValue)
             {
                 if (isDelete.Value)
                     query = query.Where(w => w.DeleteAt != null);
@@ -54,10 +54,10 @@ namespace food.Infrastructure.Database.Repository
                     query = query.Where(w => w.DeleteAt == null);
             }
 
-            if (lastId != default && lastCreateTime != default)
+            if (lastId.HasValue && lastCreateTime.HasValue)
             {
                 query = query.Where(w =>
-                    w.CreatedAt < lastCreateTime || (w.CreatedAt == lastCreateTime && w.Id < lastId));
+                    w.CreatedAt < lastCreateTime.Value || (w.CreatedAt == lastCreateTime && w.Id < lastId.Value));
             }
 
             var userList = await query

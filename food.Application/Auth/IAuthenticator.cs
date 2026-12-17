@@ -10,7 +10,5 @@ namespace food.Application.Auth
         Task<UserTokenResponse> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default);
         Task LogoutAsync(CancellationToken ct = default);
         Task SendRegisterEmailAsync(string email, CancellationToken ct = default);
-        Task<UserResponse> GetCurrentUserAsync();
-        Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel);
     }
 }

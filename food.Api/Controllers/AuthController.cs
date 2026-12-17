@@ -62,24 +62,5 @@ namespace food.Api.Controllers
         [HttpDelete("logout")]
         public async Task Logout()
             => await _authenticator.LogoutAsync();
-
-        /// <summary>
-        /// 获取当前登录用户信息
-        /// </summary>
-        /// <returns></returns>
-        [Authorize]
-        [HttpGet("user")]
-        public async Task<UserResponse> GetCurrentUserInfo()
-            => await _authenticator.GetCurrentUserAsync();
-
-        /// <summary>
-        /// 部分修改用户数据
-        /// </summary>
-        /// <param name="modifyUserModel"></param>
-        /// <returns></returns>
-        [Authorize]
-        [HttpPatch("user")]
-        public async Task<UserResponse> ModifyCurrentUser(ModifyUserModel modifyUserModel)
-            => await _authenticator.ModifyCurrentUserAsync(modifyUserModel);
     }
 }

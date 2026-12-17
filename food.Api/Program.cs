@@ -1,6 +1,7 @@
 using food.Api.Extensions;
 using food.Api.Identity;
 using food.Api.Middleware;
+using food.Api.Validation;
 using food.Application;
 using food.Application.Infrastructure;
 using food.Infrastructure.DependencyInjection;

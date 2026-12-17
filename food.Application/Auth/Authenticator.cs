@@ -15,7 +15,7 @@ namespace food.Application.Auth
 {
     public sealed class Authenticator : IAuthenticator
     {
-        private readonly IJwtIssuer _jwtIssuer;
+        private readonly IJwtTokenManager _jwtIssuer;
         private readonly IVerificationCodeStore _verificationCodeStore;
         private readonly ICurrentUser _currentUser;
         private readonly IUserRepository _userRepository;
@@ -24,7 +24,7 @@ namespace food.Application.Auth
         private readonly ILogger<Authenticator> _logger;
 
         public Authenticator(
-            IJwtIssuer jwtIssuer,
+            IJwtTokenManager jwtIssuer,
             IVerificationCodeStore verificationCodeStore,
             ICurrentUser currentUser,
             IUserRepository userRepository,
@@ -134,22 +134,6 @@ namespace food.Application.Auth
 
             await _mailProvide.SendByYeahAsync(email, emailTitle, emailContent);
             _logger.LogInformation("SendRegisterEmail success, email={Email}", email);
-        }
-
-        public async Task<UserResponse> GetCurrentUserAsync()
-        {
-            var jwtPayload = _currentUser.Current();
-            var user = await _userRepository.GetUserById(jwtPayload.UserId);
-            _logger.LogInformation("GetCurrentUser success, userId={UserId}", jwtPayload.UserId);
-            return user.ToResponse();
-        }
-
-        public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel)
-        {
-            var jwtPayload = _currentUser.Current();
-            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel);
-            _logger.LogInformation("ModifyCurrentUser success, userId={UserId}", jwtPayload.UserId);
-            return user.ToResponse();
         }
     }
 }

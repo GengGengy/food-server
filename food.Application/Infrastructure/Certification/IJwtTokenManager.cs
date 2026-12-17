@@ -3,7 +3,7 @@ using System.Security.Claims;
 
 namespace food.Application.Infrastructure.Certification
 {
-    public interface IJwtIssuer
+    public interface IJwtTokenManager
     {
         /// <summary>
         /// 签发accessToken
@@ -36,8 +36,8 @@ namespace food.Application.Infrastructure.Certification
         /// <summary>
         /// 验证token是否废弃
         /// </summary>
-        /// <param name="claimsPrincipal"></param>
+        /// <param name="JWTPayload"></param>
         /// <returns></returns>
-        Task CheckTokenAbandon(ClaimsPrincipal claimsPrincipal, CancellationToken ct = default);
+        Task CheckTokenAbandonAsync(JWTPayload jwtPayload, CancellationToken ct = default);
     }
 }

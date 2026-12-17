@@ -16,7 +16,7 @@ namespace food.Infrastructure
             this IServiceCollection services)
         {
 
-            services.AddSingleton<IJwtIssuer, JwtIssuer>();
+            services.AddSingleton<IJwtTokenManager, JwtTokenManager>();
             services.AddScoped<IMailProvide, MailProvide>();
             services.AddScoped<IVerificationCodeStore, RedisVerificationCodeStore>();
             services.AddScoped<UserRepository>();
