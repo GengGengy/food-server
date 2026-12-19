@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace food.Api.Controllers
 {
-    [Route("api/auth")]
+    [Route("api")]
     [ApiController]
     public class AuthController : ControllerBase
     {
@@ -22,7 +22,7 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="email"></param>
         /// <returns></returns>
-        [HttpPost("send_register_verificationCode")]
+        [HttpPost("auth/send_register_verificationCode")]
         public async Task SendRegisterEmailAsync([FromBody] EmailModel email)
             => await _authenticator.SendRegisterEmailAsync(email.Email);
 
@@ -31,7 +31,7 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="registerModel"></param>
         /// <returns></returns>
-        [HttpPost("register")]
+        [HttpPost("auth/register")]
         public async Task Register([FromBody] RegisterModel registerModel)
             => await _authenticator.RegisterAsync(registerModel);
 
@@ -40,7 +40,7 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="issueModel"></param>
         /// <returns></returns>
-        [HttpPost("login")]
+        [HttpPost("auth/login")]
         public async Task<UserTokenResponse> Login([FromBody] LoginModel loginModel)
             => await _authenticator.LoginAsync(loginModel);
 
@@ -50,7 +50,7 @@ namespace food.Api.Controllers
         /// <param name="refreshTokenModel"></param>
         /// <returns></returns>
         [Authorize]
-        [HttpPost("refresh")]
+        [HttpPost("auth/refresh")]
         public async Task<UserTokenResponse> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
             => await _authenticator.RefreshLoginAsync(refreshTokenModel);
 
@@ -59,7 +59,7 @@ namespace food.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [Authorize]
-        [HttpDelete("logout")]
+        [HttpDelete("auth/logout")]
         public async Task Logout()
             => await _authenticator.LogoutAsync();
     }

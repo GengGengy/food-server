@@ -1,4 +1,7 @@
 ﻿using food.Application.Infrastructure.Repository;
+using food.Domain.Entities;
+using food.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace food.Tests
@@ -23,6 +26,29 @@ namespace food.Tests
 
             // 执行测试
             await userService.CreateUserAsync("test@test.com", "321321", "123");
+        }
+
+        [Fact]
+        public async Task GetUserByIdUseRawSql()
+        {
+            using var scope = _fixture.Provider.CreateScope();
+
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var selectByIdSql = "SELECT * FROM users WHERE id = {0}::uuid FOR UPDATE";
+
+            var strategy = db.Database.CreateExecutionStrategy();
+
+            await strategy.ExecuteAsync(async () =>
+            {
+                var ts = await db.Database.BeginTransactionAsync();
+
+                var user = await db.Users.FromSqlRaw(selectByIdSql, "01a28c4d-d19c-7d00-89e7-3ad5d53632cf").FirstOrDefaultAsync();
+
+
+                await ts.CommitAsync();
+            });
+            // 执行测试
         }
     }
 }

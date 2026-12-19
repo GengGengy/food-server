@@ -18,7 +18,8 @@ namespace food.Infrastructure.DependencyInjection
                 {
                     npgsqlOptions.EnableRetryOnFailure(3);
                     npgsqlOptions.CommandTimeout(60);
-                }));
+                })
+            );
 
             return services;
         }

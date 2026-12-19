@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace food.Api.Controllers
 {
-    [Route("api/users")]
+    [Route("api")]
     [ApiController]
     [Authorize]
     public class UserController : ControllerBase
@@ -26,7 +26,7 @@ namespace food.Api.Controllers
         /// 获取当前登录用户信息
         /// </summary>
         /// <returns></returns>
-        [HttpGet("me")]
+        [HttpGet("users/me")]
         public async Task<UserResponse> GetCurrentUserInfo()
             => await _userService.GetCurrentUserAsync();
 
@@ -35,20 +35,62 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="modifyUserModel"></param>
         /// <returns></returns>
-        [HttpPatch("me")]
+        [HttpPatch("users/me")]
         public async Task<UserResponse> ModifyCurrentUser([FromBody] ModifyUserModel modifyUserModel)
             => await _userService.ModifyCurrentUserAsync(modifyUserModel);
 
         /// <summary>
-        /// 管理员分页获取当前全部用户包含未删除
+        /// 分页获取当前全部用户不包含删除
+        /// </summary>
+        /// <param name="pageSize"></param>
+        /// <param name="lastDataCreateDateTimeOffset"></param>
+        /// <param name="lastDataId"></param>
+        /// <returns></returns>
+        [HttpGet("users")]
+        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? cursor = null)
+            => await _userService.GetUserDirectoryItemListByPageAsync(pageSize, cursor);
+
+        /// <summary>
+        /// 管理员分页获取当前全部用户包含删除
         /// </summary>
         /// <param name="pageSize"></param>
         /// <param name="lastDataCreateDateTimeOffset"></param>
         /// <param name="lastDataId"></param>
         /// <returns></returns>
         [AdminAuthorize]
-        [HttpGet("admin/all")]
+        [HttpGet("admin/users")]
         public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? cursor = null)
-            => await _userService.AdminGetAllUsersByPage(pageSize, cursor);
+            => await _userService.AdminGetAllUsersByPageAsync(pageSize, cursor);
+
+        /// <summary>
+        /// 管理员创建用户
+        /// </summary>
+        /// <param name="userModel"></param>
+        /// <returns></returns>
+        [AdminAuthorize]
+        [HttpPost("admin/users")]
+        public async Task<UserResponse> AdminCreateUser([FromBody] NoCheckEmailCreateUserModel userModel)
+            => await _userService.AdminCreateUserAsync(userModel);
+
+        /// <summary>
+        /// 管理员修改用户
+        /// </summary>
+        /// <param name="userId"></param>
+        /// <param name="userModel"></param>
+        /// <returns></returns>
+        [AdminAuthorize]
+        [HttpPatch("admin/users")]
+        public async Task<UserResponse> AdminUpdateUser([FromQuery] Guid userId, [FromBody] ModifyUserModel userModel)
+            => await _userService.AdminModifyUserAsync(userId, userModel);
+
+        /// <summary>
+        /// 管理员删除用户
+        /// </summary>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [AdminAuthorize]
+        [HttpDelete("admin/users")]
+        public async Task<UserResponse> AdminDeleteUser([FromQuery] Guid userId)
+            => await _userService.AdminDeleteUserAsync(userId);
     }
 }

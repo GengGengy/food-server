@@ -3,7 +3,9 @@ using food.Application.Expand;
 using food.Application.Infrastructure.Repository;
 using food.Domain.Entities;
 using food.Domain.Exceptions;
+using food.Infrastructure.Database.SQL;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace food.Infrastructure.Database.Repository
@@ -12,9 +14,11 @@ namespace food.Infrastructure.Database.Repository
     public sealed class UserRepository : IUserRepository
     {
         private readonly AppDbContext _db;
+        private readonly ILogger<UserRepository> _logger;
 
-        public UserRepository(AppDbContext db)
+        public UserRepository(AppDbContext db, ILogger<UserRepository> logger)
         {
+            _logger = logger;
             _db = db;
         }
 
@@ -96,17 +100,25 @@ namespace food.Infrastructure.Database.Repository
 
         public async Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default)
         {
-            var user = await GetUserById(userId);
-            if (!string.IsNullOrWhiteSpace(model.DisplayName))
-                user.DisplayName = model.DisplayName.Trim();
-            if (!string.IsNullOrWhiteSpace(model.Password))
-                user.PasswordHash = model.Password.ToHash_SHA256();
-            if (model.AllowEmail.HasValue)
+            User user = null;
+            var strategy = _db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                user.AllowSendEmail = model.AllowEmail.Value;
-            }
+                await using var tx = await _db.Database.BeginTransactionAsync(ct);
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_USER_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                if (!string.IsNullOrWhiteSpace(model.DisplayName))
+                    user.DisplayName = model.DisplayName.Trim();
+                if (!string.IsNullOrWhiteSpace(model.Password))
+                    user.PasswordHash = model.Password.ToHash_SHA256();
+                if (model.AllowEmail.HasValue)
+                {
+                    user.AllowSendEmail = model.AllowEmail.Value;
+                }
 
-            await _db.SaveChangesAsync();
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync(ct);
+            });
+            
             return user;
         }
 
@@ -115,15 +127,23 @@ namespace food.Infrastructure.Database.Repository
             if (userId == Guid.Empty)
                 throw new KnowException("传入User不能为空。");
 
-            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
-            if (user is null)
-                throw new KnowException("当前User不存在");
-
-            if (user.DeleteAt is null)
+            User user = null;
+            var strategy = _db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                user.DeleteAt = DateTimeOffset.UtcNow;
-                await _db.SaveChangesAsync(ct);
-            }
+                await using var tx = await _db.Database.BeginTransactionAsync(ct);
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_USER_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+
+                if (user is null)
+                    throw new KnowException("当前User不存在");
+
+                if (user.DeleteAt is null)
+                {
+                    user.DeleteAt = DateTimeOffset.UtcNow;
+                    await _db.SaveChangesAsync(ct);
+                }
+                await tx.CommitAsync(ct);
+            });
 
             return user;
         }

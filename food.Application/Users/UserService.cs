@@ -4,6 +4,7 @@ using food.Application.Expand;
 using food.Application.Helper;
 using food.Application.Infrastructure;
 using food.Application.Infrastructure.Repository;
+using food.Domain.Entities;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -24,7 +25,7 @@ namespace food.Application.Users
             _currentUser = currentUser;
         }
 
-        public async Task<UserResponse> GetCurrentUserAsync()
+        public async Task<UserResponse> GetCurrentUserAsync(CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
             var user = await _userRepository.GetUserById(jwtPayload.UserId);
@@ -32,7 +33,7 @@ namespace food.Application.Users
             return user.ToResponse();
         }
 
-        public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel)
+        public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel, CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
             var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel);
@@ -40,7 +41,7 @@ namespace food.Application.Users
             return user.ToResponse();
         }
 
-        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage(int pageSize, string? cursor = null)
+        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default)
         {
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
             var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id);
@@ -49,44 +50,31 @@ namespace food.Application.Users
             return new CursorTimeIdPageResponse<UserResponse>(allUser.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
         }
 
-        /// <summary>
-        /// 管理员创建用户
-        /// </summary>
-        /// <returns></returns>
-        public async Task<UserResponse> AdminCreateUser()
+        public async Task<UserResponse> AdminCreateUserAsync(NoCheckEmailCreateUserModel createUserModel, CancellationToken ct = default)
         {
-            throw new NotImplementedException();
-
+            var user = await _userRepository.CreateUserAsync(createUserModel.Email, createUserModel.Password, createUserModel.DisplayName, createUserModel.IsAdmin);
+            return user.ToResponse();
         }
 
-        /// <summary>
-        /// 管理员修改用户信息
-        /// </summary>
-        /// <returns></returns>
-        public async Task<UserResponse> AdminModifyUser()
+        public async Task<UserResponse> AdminModifyUserAsync(Guid userId, ModifyUserModel modifyUserModel, CancellationToken ct = default)
         {
-            throw new NotImplementedException();
-
+            var user = await _userRepository.ModifyUserAsync(userId, modifyUserModel);
+            return user.ToResponse();
         }
 
-        /// <summary>
-        /// 管理员删除用户信息
-        /// </summary>
-        /// <returns></returns>
-        public async Task AdminDeleteUser()
+        public async Task<UserResponse> AdminDeleteUserAsync(Guid userId, CancellationToken ct = default)
         {
-            throw new NotImplementedException();
-
+            var user = await _userRepository.DeleteUserAsync(userId);
+            return user.ToResponse();
         }
 
-        /// <summary>
-        /// 用户获取全部用户选项
-        /// </summary>
-        /// <returns></returns>
-        public async Task<UserDirectoryItemResponse> GetUserDirectoryItemListByPage()
+        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default)
         {
-            throw new NotImplementedException();
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, isDelete: false);
 
+            var lastUser = allUser.LastOrDefault();
+            return new CursorTimeIdPageResponse<UserDirectoryItemResponse>(allUser.Select(s => s.ToDirectoryItemResponse()), lastUser?.CreatedAt, lastUser?.Id);
         }
     }
 }
