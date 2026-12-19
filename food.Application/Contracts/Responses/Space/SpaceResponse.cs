@@ -1,4 +1,5 @@
-﻿using System;
+﻿using food.Domain.Enum;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -24,6 +25,15 @@ namespace food.Application.Contracts.Responses.Space
 
         [JsonPropertyName("creatorEmail")]
         public string CreatorEmail { get; set; }
+
+        [JsonPropertyName("myRole")]
+        public UserRole MyRole { get; set; }
+
+        [JsonPropertyName("canManage")]
+        public bool CanManage => MyRole == UserRole.OWNER;
+
+        [JsonPropertyName("memberCount")]
+        public int MemberCount { get; set; }
 
         [JsonPropertyName("createdAt")]
         public DateTimeOffset CreatedAt { get; set; }

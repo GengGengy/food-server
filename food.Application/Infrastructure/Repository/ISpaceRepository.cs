@@ -75,5 +75,15 @@ namespace food.Application.Infrastructure.Repository
         /// <param name="ct"></param>
         /// <returns></returns>
         Task<UserRole> GetSpaceMemberRoleBySpaceIdAndUserId(Guid spaceId, Guid userId, CancellationToken ct = default);
+
+
+        /// <summary>
+        /// 新增空间成员
+        /// </summary>
+        /// <param name="spaceId"></param>
+        /// <param name="userId"></param>
+        /// <param name="ct"></param>
+        /// <returns></returns>
+        Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, CancellationToken ct = default);
     }
 }

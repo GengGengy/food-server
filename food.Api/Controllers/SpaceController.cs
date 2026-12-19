@@ -43,7 +43,7 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [HttpGet("{spaceId}")]
         [SpaceAuthorize]
-        public async Task<SpaceDetailResponse> GetSpaceDetailByIdAsync([FromQuery] Guid spaceId)
+        public async Task<SpaceResponse> GetSpaceDetailByIdAsync([FromRoute] Guid spaceId)
             => await _spaceService.GetSpaceDetailByIdAsync(spaceId);
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace food.Api.Controllers
         /// <param name="search"></param>
         /// <param name="cursor"></param>
         /// <returns></returns>
-        [HttpGet("/trash")]
+        [HttpGet("trash")]
         public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync([FromQuery] int pageSize, [FromQuery] string? search, [FromQuery] string? cursor)
             => await _spaceService.GetTrashSpaceByPageAsync(pageSize, search, cursor);
 
@@ -92,7 +92,7 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="spaceId"></param>
         /// <returns></returns>
-        [HttpPost("/{spaceId}/restore")]
+        [HttpPost("{spaceId}/restore")]
         [SpaceManagerAuthorize]
         public async Task<SpaceResponse> RestoreSpaceAsync([FromRoute] Guid spaceId)
             => await _spaceService.RestoreSpaceAsync(spaceId);

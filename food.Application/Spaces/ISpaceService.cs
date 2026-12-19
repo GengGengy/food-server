@@ -17,7 +17,7 @@ namespace food.Application.Spaces
 
         Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync(int pageSize, string? search, string? cursor = null, CancellationToken ct = default);
 
-        Task<SpaceDetailResponse> GetSpaceDetailByIdAsync(Guid spaceId, CancellationToken ct = default);
+        Task<SpaceResponse> GetSpaceDetailByIdAsync(Guid spaceId, CancellationToken ct = default);
 
         Task<SpaceResponse> CreateSpaceAsync(CreateSpaceModel createSpaceModel, CancellationToken ct = default);
 

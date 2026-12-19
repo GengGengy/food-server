@@ -42,7 +42,7 @@ namespace food.Application.Spaces
                 resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, true, currentUserId, search);
             }
             var lastUser = resultList.LastOrDefault();
-            return new CursorTimeIdPageResponse<SpaceResponse>(resultList.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
+            return new CursorTimeIdPageResponse<SpaceResponse>(resultList.Select(s => s.ToResponse(currentUserId, currentIsAdmin)), lastUser?.CreatedAt, lastUser?.Id);
         }
 
         public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync(int pageSize, string? search, string? cursor = null, CancellationToken ct = default)
@@ -60,40 +60,51 @@ namespace food.Application.Spaces
                 resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, true, true, currentUserId, search);
             }
             var lastUser = resultList.LastOrDefault();
-            return new CursorTimeIdPageResponse<SpaceResponse>(resultList.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
+            return new CursorTimeIdPageResponse<SpaceResponse>(resultList.Select(s => s.ToResponse(currentUserId, currentIsAdmin)), lastUser?.CreatedAt, lastUser?.Id);
         }
 
-        public async Task<SpaceDetailResponse> GetSpaceDetailByIdAsync(Guid spaceId, CancellationToken ct = default)
+        public async Task<SpaceResponse> GetSpaceDetailByIdAsync(Guid spaceId, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.GetSpaceByIdAsync(spaceId);
-            return space.ToDetailResponse(currentUserId, currentIsAdmin);
+            return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
         public async Task<SpaceResponse> CreateSpaceAsync(CreateSpaceModel createSpaceModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
+            var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel);
-            return space.ToResponse();
+            if(space.Id != default)
+            {
+                var spaceMember = await _spaceRepository.AddSpaceMemberAsync(space.Id, currentUserId);
+            }
+            return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
         public async Task<SpaceResponse> ModifySpaceAsync(Guid spaceId, ModifySpaceModel modifySpaceModel, CancellationToken ct = default)
         {
+            var currentUserId = _currentUser.Current().UserId;
+            var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.ModifySpaceAsync(spaceId, modifySpaceModel);
-            return space.ToResponse();
+            return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
         public async Task<SpaceResponse> DeleteSpaceAsync(Guid spaceId, CancellationToken ct = default)
         {
+            var currentUserId = _currentUser.Current().UserId;
+            var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.DeleteSpaceAsync(spaceId);
-            return space.ToResponse();
+            return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
         public async Task<SpaceResponse> RestoreSpaceAsync(Guid spaceId, CancellationToken ct = default)
         {
+            var currentUserId = _currentUser.Current().UserId;
+            var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.RestoreSpace(spaceId);
-            return space.ToResponse();
+            return space.ToResponse(currentUserId, currentIsAdmin);
         }
     }
 }

@@ -60,8 +60,9 @@ namespace food.Infrastructure.Database.Repository
             }
 
             var userList = await query
-                .Include(i => i.Creator)
-                .OrderByDescending(o => o.CreatedAt)
+                .Include(u => u.CreatorId)
+                .Include(s => s.SpaceMembers)
+                    .ThenInclude(u => u.User).OrderByDescending(o => o.CreatedAt)
                 .ThenByDescending(o => o.Id)
                 .Take(pageSize)
                 .AsNoTracking()
@@ -105,12 +106,12 @@ namespace food.Infrastructure.Database.Repository
 
                 space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync();
 
-                if (string.IsNullOrWhiteSpace(modifySpaceModel.Name))
+                if (!string.IsNullOrWhiteSpace(modifySpaceModel.Name))
                 {
                     space.Name = modifySpaceModel.Name;
                 }
 
-                if (string.IsNullOrWhiteSpace(modifySpaceModel.Description))
+                if (!string.IsNullOrWhiteSpace(modifySpaceModel.Description))
                 {
                     space.Description = modifySpaceModel.Description;
                 }
@@ -118,6 +119,7 @@ namespace food.Infrastructure.Database.Repository
                 var changeResult = await _db.SaveChangesAsync();
                 await tx.CommitAsync();
             });
+
             return space;
         }
 
@@ -168,6 +170,18 @@ namespace food.Infrastructure.Database.Repository
                 .Select(s => s.Role)
                 .FirstOrDefaultAsync();
             return userRole;
+        }
+
+        public async Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, CancellationToken ct = default)
+        {
+            var spaceMember = new SpaceMember
+            {
+                SpaceId = spaceId,
+                UserId = userId
+            };
+            var addResult = await _db.SpaceMembers.AddAsync(spaceMember);
+            var saveResult = await _db.SaveChangesAsync();
+            return spaceMember;
         }
     }
 }
