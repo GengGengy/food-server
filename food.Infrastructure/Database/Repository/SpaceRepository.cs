@@ -172,12 +172,13 @@ namespace food.Infrastructure.Database.Repository
             return userRole;
         }
 
-        public async Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, CancellationToken ct = default)
+        public async Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, UserRole userRole, CancellationToken ct = default)
         {
             var spaceMember = new SpaceMember
             {
                 SpaceId = spaceId,
-                UserId = userId
+                UserId = userId,
+                Role = userRole
             };
             var addResult = await _db.SpaceMembers.AddAsync(spaceMember);
             var saveResult = await _db.SaveChangesAsync();

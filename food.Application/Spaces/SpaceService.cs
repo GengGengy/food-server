@@ -7,6 +7,7 @@ using food.Application.Helper;
 using food.Application.Infrastructure;
 using food.Application.Infrastructure.Repository;
 using food.Domain.Entities;
+using food.Domain.Enum;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -78,7 +79,7 @@ namespace food.Application.Spaces
             var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel);
             if(space.Id != default)
             {
-                var spaceMember = await _spaceRepository.AddSpaceMemberAsync(space.Id, currentUserId);
+                var spaceMember = await _spaceRepository.AddSpaceMemberAsync(space.Id, currentUserId, UserRole.OWNER);
             }
             return space.ToResponse(currentUserId, currentIsAdmin);
         }

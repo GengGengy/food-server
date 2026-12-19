@@ -84,6 +84,6 @@ namespace food.Application.Infrastructure.Repository
         /// <param name="userId"></param>
         /// <param name="ct"></param>
         /// <returns></returns>
-        Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, CancellationToken ct = default);
+        Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, UserRole userRole, CancellationToken ct = default);
     }
 }
