@@ -1,4 +1,5 @@
 ﻿using food.Application.Contracts.Requests;
+using food.Application.Contracts.Requests.UserAndAuth;
 using food.Application.Expand;
 using food.Application.Infrastructure.Repository;
 using food.Domain.Entities;
@@ -36,7 +37,7 @@ namespace food.Infrastructure.Database.Repository
             return user;
         }
 
-        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default, bool? isAdmin = null, bool? isDelete = null, CancellationToken ct = default)
+        public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default, bool? isAdmin = null, bool? isDelete = null, string search = null, CancellationToken ct = default)
         {
             if (pageSize <= 0) throw new ArgumentOutOfRangeException(nameof(pageSize));
             if ((lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
@@ -53,15 +54,21 @@ namespace food.Infrastructure.Database.Repository
             if (isDelete.HasValue)
             {
                 if (isDelete.Value)
-                    query = query.Where(w => w.DeleteAt != null);
+                    query = query.Where(w => w.DeletedAt != null);
                 else
-                    query = query.Where(w => w.DeleteAt == null);
+                    query = query.Where(w => w.DeletedAt == null);
             }
 
             if (lastId.HasValue && lastCreateTime.HasValue)
             {
                 query = query.Where(w =>
                     w.CreatedAt < lastCreateTime.Value || (w.CreatedAt == lastCreateTime && w.Id < lastId.Value));
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var lowSearch = search.ToLowerInvariant();
+                query = query.Where(w => w.EmailLower.Contains(lowSearch) || w.DisplayName.Contains(search));
             }
 
             var userList = await query
@@ -105,7 +112,7 @@ namespace food.Infrastructure.Database.Repository
             await strategy.ExecuteAsync(async () =>
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
-                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_USER_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
                 if (!string.IsNullOrWhiteSpace(model.DisplayName))
                     user.DisplayName = model.DisplayName.Trim();
                 if (!string.IsNullOrWhiteSpace(model.Password))
@@ -132,14 +139,34 @@ namespace food.Infrastructure.Database.Repository
             await strategy.ExecuteAsync(async () =>
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
-                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_USER_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
 
-                if (user is null)
-                    throw new KnowException("当前User不存在");
-
-                if (user.DeleteAt is null)
+                if (user.DeletedAt is null)
                 {
-                    user.DeleteAt = DateTimeOffset.UtcNow;
+                    user.DeletedAt = DateTimeOffset.UtcNow;
+                    await _db.SaveChangesAsync(ct);
+                }
+                await tx.CommitAsync(ct);
+            });
+
+            return user;
+        }
+
+        public async Task<User> RestoreUserAsync(Guid userId, CancellationToken ct = default)
+        {
+            if (userId == Guid.Empty)
+                throw new KnowException("传入User不能为空。");
+
+            User user = null;
+            var strategy = _db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using var tx = await _db.Database.BeginTransactionAsync(ct);
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+
+                if (user.DeletedAt is not null)
+                {
+                    user.DeletedAt = null;
                     await _db.SaveChangesAsync(ct);
                 }
                 await tx.CommitAsync(ct);

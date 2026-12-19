@@ -2,8 +2,8 @@
 {
     public enum UserRole
     {
-        MEMBER = 0,
-        ADMIN = 1,
+        UnKnown = 0,
+        MEMBER = 1,
         OWNER = 2
     }
 }

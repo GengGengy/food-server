@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace food.Application.Contracts.Requests
+namespace food.Application.Contracts.Requests.UserAndAuth
 {
     public class LoginModel : EmailModel
     {

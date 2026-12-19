@@ -1,5 +1,5 @@
-﻿using food.Application.Contracts.Requests;
-using food.Application.Contracts.Responses;
+﻿using food.Application.Contracts.Requests.UserAndAuth;
+using food.Application.Contracts.Responses.UserAndAuth;
 using food.Application.Expand;
 using food.Application.Infrastructure;
 using food.Application.Infrastructure.Cache;

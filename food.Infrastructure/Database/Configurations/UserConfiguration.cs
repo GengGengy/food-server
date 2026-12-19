@@ -17,7 +17,7 @@ namespace food.Infrastructure.Database.Configurations
             builder.Property(u => u.IsAdmin).HasColumnName("is_admin");
             builder.Property(u => u.AllowSendEmail).HasColumnName("allow_send_email");
             builder.Property(u => u.CreatedAt).HasColumnName("created_at");
-            builder.Property(u => u.DeleteAt).HasColumnName("delete_at");
+            builder.Property(u => u.DeletedAt).HasColumnName("deleted_at");
         }
     }
 }

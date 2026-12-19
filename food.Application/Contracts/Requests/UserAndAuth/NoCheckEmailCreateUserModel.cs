@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json.Serialization;
 
-namespace food.Application.Contracts.Requests
+namespace food.Application.Contracts.Requests.UserAndAuth
 {
     public class NoCheckEmailCreateUserModel : LoginModel
     {

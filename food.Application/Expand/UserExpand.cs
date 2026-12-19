@@ -1,4 +1,4 @@
-using food.Application.Contracts.Responses;
+using food.Application.Contracts.Responses.UserAndAuth;
 using food.Domain.Entities;
 
 namespace food.Application.Expand
@@ -14,7 +14,7 @@ namespace food.Application.Expand
                 IsAdmin = user.IsAdmin,
                 AllowSendEmail = user.AllowSendEmail,
                 CreatedAt = user.CreatedAt,
-                DeleteAt = user.DeleteAt
+                DeletedAt = user.DeletedAt
             };
 
         public static UserDirectoryItemResponse ToDirectoryItemResponse(this User user)

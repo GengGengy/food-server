@@ -1,5 +1,6 @@
 using food.Application.Auth;
 using food.Application.Infrastructure.Repository;
+using food.Application.Spaces;
 using food.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +15,7 @@ namespace food.Application
         {
             services.AddScoped<IAuthenticator, Authenticator>();
             services.AddScoped<IUserService, UserService>();
-            services.AddScoped<ISpaceRepository, SpaceRepository>();
+            services.AddScoped<ISpaceService, SpaceService>();
             return services;
         }
     }

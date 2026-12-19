@@ -1,5 +1,5 @@
-﻿using food.Application.Contracts.Requests;
-using food.Application.Contracts.Responses;
+﻿using food.Application.Contracts.Requests.UserAndAuth;
+using food.Application.Contracts.Responses.UserAndAuth;
 
 namespace food.Application.Auth
 {

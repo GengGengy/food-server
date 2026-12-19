@@ -13,10 +13,15 @@ namespace food.Infrastructure.Database.Configurations
             builder.Property(s => s.Id).HasColumnName("id");
             builder.Property(s => s.Name).HasColumnName("name");
             builder.Property(s => s.Description).HasColumnName("description");
-            builder.Property(s => s.OwnerId).HasColumnName("owner_id");
+            builder.Property(s => s.CreatorId).HasColumnName("creator_id");
             builder.Property(s => s.CreatedAt).HasColumnName("created_at");
             builder.Property(s => s.UpdatedAt).HasColumnName("updated_at");
             builder.Property(s => s.DeletedAt).HasColumnName("deleted_at");
+
+            builder.HasOne(s => s.Creator)
+                .WithMany()
+                .HasForeignKey(s => s.CreatorId)
+                .HasPrincipalKey(u => u.Id);
         }
     }
 }

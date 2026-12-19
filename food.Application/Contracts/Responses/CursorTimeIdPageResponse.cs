@@ -8,6 +8,11 @@ namespace food.Application.Contracts.Responses
 {
     public class CursorTimeIdPageResponse<T>
     {
+        public CursorTimeIdPageResponse()
+        {
+            Data = [];
+        }
+
         public CursorTimeIdPageResponse(IEnumerable<T> data, DateTimeOffset? cursorTime, Guid? cursorId)
         {
             Data = data;

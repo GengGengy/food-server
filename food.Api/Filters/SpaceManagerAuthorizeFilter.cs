@@ -24,10 +24,13 @@ namespace food.Api.Filters
                 return;
             }
 
+            var jwtPaloy = context.HttpContext.User.ToJWTPayload();
+            if (jwtPaloy.IsAdmin)
+                return;
+
             var spaceIdStr = context.RouteData.Values["spaceId"]?.ToString();
             if (Guid.TryParse(spaceIdStr, out var spaceId))
             {
-                var jwtPaloy = context.HttpContext.User.ToJWTPayload();
                 var isManager = await _userPermissionService.CurrentUserIsSpaceManagerAsync(jwtPaloy, spaceId);
                 if (!isManager)
                     context.Result = new ForbidResult();

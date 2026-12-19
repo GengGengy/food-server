@@ -1,6 +1,7 @@
 ﻿using food.Api.Filters;
-using food.Application.Contracts.Requests;
+using food.Application.Contracts.Requests.UserAndAuth;
 using food.Application.Contracts.Responses;
+using food.Application.Contracts.Responses.UserAndAuth;
 using food.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -47,8 +48,8 @@ namespace food.Api.Controllers
         /// <param name="lastDataId"></param>
         /// <returns></returns>
         [HttpGet("users")]
-        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? cursor = null)
-            => await _userService.GetUserDirectoryItemListByPageAsync(pageSize, cursor);
+        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? search = null, [FromQuery] string? cursor = null)
+            => await _userService.GetUserDirectoryItemListByPageAsync(pageSize, search, cursor);
 
         /// <summary>
         /// 管理员分页获取当前全部用户包含删除
@@ -59,8 +60,8 @@ namespace food.Api.Controllers
         /// <returns></returns>
         [AdminAuthorize]
         [HttpGet("admin/users")]
-        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? cursor = null)
-            => await _userService.AdminGetAllUsersByPageAsync(pageSize, cursor);
+        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? search = null, [FromQuery] string? cursor = null)
+            => await _userService.AdminGetAllUsersByPageAsync(pageSize, search, cursor);
 
         /// <summary>
         /// 管理员创建用户
@@ -75,22 +76,22 @@ namespace food.Api.Controllers
         /// <summary>
         /// 管理员修改用户
         /// </summary>
-        /// <param name="userId"></param>
+        /// <param name="id"></param>
         /// <param name="userModel"></param>
         /// <returns></returns>
         [AdminAuthorize]
-        [HttpPatch("admin/users")]
-        public async Task<UserResponse> AdminUpdateUser([FromQuery] Guid userId, [FromBody] ModifyUserModel userModel)
-            => await _userService.AdminModifyUserAsync(userId, userModel);
+        [HttpPatch("admin/users/{id}")]
+        public async Task<UserResponse> AdminUpdateUser([FromRoute] Guid id, [FromBody] ModifyUserModel userModel)
+            => await _userService.AdminModifyUserAsync(id, userModel);
 
         /// <summary>
         /// 管理员删除用户
         /// </summary>
-        /// <param name="userId"></param>
+        /// <param name="id"></param>
         /// <returns></returns>
         [AdminAuthorize]
-        [HttpDelete("admin/users")]
-        public async Task<UserResponse> AdminDeleteUser([FromQuery] Guid userId)
-            => await _userService.AdminDeleteUserAsync(userId);
+        [HttpDelete("admin/users/{id}")]
+        public async Task<UserResponse> AdminDeleteUser([FromRoute] Guid id)
+            => await _userService.AdminDeleteUserAsync(id);
     }
 }

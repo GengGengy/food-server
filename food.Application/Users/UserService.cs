@@ -1,5 +1,6 @@
-﻿using food.Application.Contracts.Requests;
+﻿using food.Application.Contracts.Requests.UserAndAuth;
 using food.Application.Contracts.Responses;
+using food.Application.Contracts.Responses.UserAndAuth;
 using food.Application.Expand;
 using food.Application.Helper;
 using food.Application.Infrastructure;
@@ -41,10 +42,10 @@ namespace food.Application.Users
             return user.ToResponse();
         }
 
-        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default)
+        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default)
         {
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
-            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id);
+            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, search: search);
 
             var lastUser = allUser.LastOrDefault();
             return new CursorTimeIdPageResponse<UserResponse>(allUser.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
@@ -62,16 +63,23 @@ namespace food.Application.Users
             return user.ToResponse();
         }
 
+        //TODO 删除用户，需要对空间转交
         public async Task<UserResponse> AdminDeleteUserAsync(Guid userId, CancellationToken ct = default)
         {
             var user = await _userRepository.DeleteUserAsync(userId);
             return user.ToResponse();
         }
 
-        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default)
+        public async Task<UserResponse> AdminRestoreUserAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _userRepository.RestoreUserAsync(userId);
+            return user.ToResponse();
+        }
+
+        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default)
         {
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
-            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, isDelete: false);
+            var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, isDelete: false, search: search);
 
             var lastUser = allUser.LastOrDefault();
             return new CursorTimeIdPageResponse<UserDirectoryItemResponse>(allUser.Select(s => s.ToDirectoryItemResponse()), lastUser?.CreatedAt, lastUser?.Id);

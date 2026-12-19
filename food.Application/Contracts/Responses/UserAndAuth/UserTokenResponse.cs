@@ -1,7 +1,7 @@
 using food.Application.Security;
 using System.Text.Json.Serialization;
 
-namespace food.Application.Contracts.Responses
+namespace food.Application.Contracts.Responses.UserAndAuth
 {
     public sealed class UserTokenResponse : TokenModel
     {

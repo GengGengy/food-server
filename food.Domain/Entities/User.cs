@@ -9,6 +9,7 @@
         public bool IsAdmin { get; set; }
         public bool AllowSendEmail { get; set; } = true;
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
-        public DateTimeOffset? DeleteAt { get; set; }
+        public DateTimeOffset? DeletedAt { get; set; }
+
     }
 }

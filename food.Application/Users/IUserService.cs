@@ -1,5 +1,6 @@
-﻿using food.Application.Contracts.Requests;
+﻿using food.Application.Contracts.Requests.UserAndAuth;
 using food.Application.Contracts.Responses;
+using food.Application.Contracts.Responses.UserAndAuth;
 using food.Application.Helper;
 using food.Application.Infrastructure.Repository;
 using System;
@@ -30,7 +31,7 @@ namespace food.Application.Users
         /// <param name="lastDataCreateDateTimeOffset"></param>
         /// <param name="lastDataId"></param>
         /// <returns></returns>
-        Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default);
+        Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default);
 
         /// <summary>
         /// 管理员创建用户
@@ -54,6 +55,6 @@ namespace food.Application.Users
         /// 用户获取全部用户选项
         /// </summary>
         /// <returns></returns>
-        Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string? cursor = null, CancellationToken ct = default);
+        Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default);
     }
 }

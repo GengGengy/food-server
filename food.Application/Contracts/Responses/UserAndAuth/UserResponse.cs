@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace food.Application.Contracts.Responses
+namespace food.Application.Contracts.Responses.UserAndAuth
 {
     public sealed class UserResponse
     {
@@ -19,10 +19,10 @@ namespace food.Application.Contracts.Responses
         [JsonPropertyName("allowSendEmail")]
         public bool AllowSendEmail { get; set; }
 
-        [JsonPropertyName("createAt")]
+        [JsonPropertyName("createdAt")]
         public DateTimeOffset CreatedAt { get; set; }
 
-        [JsonPropertyName("deleteAt")]
-        public DateTimeOffset? DeleteAt { get; set; }
+        [JsonPropertyName("deletedAt")]
+        public DateTimeOffset? DeletedAt { get; set; }
     }
 }

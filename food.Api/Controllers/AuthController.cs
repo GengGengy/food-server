@@ -1,6 +1,6 @@
 ﻿using food.Application.Auth;
-using food.Application.Contracts.Requests;
-using food.Application.Contracts.Responses;
+using food.Application.Contracts.Requests.UserAndAuth;
+using food.Application.Contracts.Responses.UserAndAuth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

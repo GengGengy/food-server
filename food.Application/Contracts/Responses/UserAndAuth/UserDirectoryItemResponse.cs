@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.Json.Serialization;
 
-namespace food.Application.Contracts.Responses
+namespace food.Application.Contracts.Responses.UserAndAuth
 {
     public sealed class UserDirectoryItemResponse
     {
@@ -16,7 +16,7 @@ namespace food.Application.Contracts.Responses
         [JsonPropertyName("displayName")]
         public string DisplayName { get; set; } = string.Empty;
 
-        [JsonPropertyName("createAt")]
+        [JsonPropertyName("createdAt")]
         public DateTimeOffset CreatedAt { get; set; }
 
     }

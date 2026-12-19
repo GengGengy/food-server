@@ -22,5 +22,14 @@ namespace food.Application.Infrastructure.Certification
         /// <param name="ct"></param>
         /// <returns></returns>
         Task<bool> CurrentUserIsSpaceManagerAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default);
+
+        /// <summary>
+        /// 判断当前用户是否在当前空间内
+        /// </summary>
+        /// <param name="jwtPayload"></param>
+        /// <param name="spaceId"></param>
+        /// <param name="ct"></param>
+        /// <returns></returns>
+        Task<bool> CurrentUserIsInSpaceAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default);
     }
 }
