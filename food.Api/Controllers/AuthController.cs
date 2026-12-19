@@ -49,7 +49,6 @@ namespace food.Api.Controllers
         /// </summary>
         /// <param name="refreshTokenModel"></param>
         /// <returns></returns>
-        [Authorize]
         [HttpPost("auth/refresh")]
         public async Task<UserTokenResponse> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
             => await _authenticator.RefreshLoginAsync(refreshTokenModel);

@@ -82,7 +82,7 @@ namespace food.Application.Auth
 
         public async Task<UserTokenResponse> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default)
         {
-            var jwtPayload = _currentUser.Current();
+            var jwtPayload = _currentUser.CurrentAllowExpired();
             var user = await _userRepository.GetUserById(jwtPayload.UserId);
             var tokenModel = await _jwtIssuer.RefreshAsync(
                 jwtPayload.UserId, refreshTokenModel.RefreshToken, jwtPayload.SessionId);

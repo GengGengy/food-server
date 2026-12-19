@@ -8,5 +8,7 @@ namespace food.Application.Infrastructure
     public interface ICurrentUser
     {
         JWTPayload Current();
+
+        JWTPayload CurrentAllowExpired();
     }
 }

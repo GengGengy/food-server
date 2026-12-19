@@ -53,7 +53,7 @@ namespace food.Application.Users
 
         public async Task<UserResponse> AdminCreateUserAsync(NoCheckEmailCreateUserModel createUserModel, CancellationToken ct = default)
         {
-            var user = await _userRepository.CreateUserAsync(createUserModel.Email, createUserModel.Password, createUserModel.DisplayName, createUserModel.IsAdmin);
+            var user = await _userRepository.CreateUserAsync(createUserModel.Email, createUserModel.Password.ToHash_SHA256(), createUserModel.DisplayName, createUserModel.IsAdmin);
             return user.ToResponse();
         }
 
