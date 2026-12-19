@@ -10,7 +10,7 @@ namespace food.Infrastructure.Database.Configurations
         {
             builder.ToTable("users");
             builder.HasKey(u => u.Id);
-            builder.Property(u => u.Id).HasColumnName("id");
+            builder.Property(u => u.Id).HasColumnName("id").ValueGeneratedOnAdd();
             builder.Property(u => u.EmailLower).HasColumnName("email_lower");
             builder.Property(u => u.PasswordHash).HasColumnName("password_hash");
             builder.Property(u => u.DisplayName).HasColumnName("display_name");

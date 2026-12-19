@@ -21,6 +21,7 @@ namespace food.Infrastructure
             services.AddScoped<IVerificationCodeStore, RedisVerificationCodeStore>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<ISpaceRepository, SpaceRepository>();
+            services.AddScoped<IUserPermissionService, UserPermissionService>();
 
             return services;
         }

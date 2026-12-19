@@ -60,7 +60,7 @@ namespace food.Infrastructure.Database.Repository
             }
 
             var userList = await query
-                .Include(u => u.CreatorId)
+                .Include(u => u.Creator)
                 .Include(s => s.SpaceMembers)
                     .ThenInclude(u => u.User).OrderByDescending(o => o.CreatedAt)
                 .ThenByDescending(o => o.Id)
@@ -75,20 +75,21 @@ namespace food.Infrastructure.Database.Repository
         {
             var space = new Space
             {
+                Id = Guid.NewGuid(),
                 Name = createSpaceModel.Name,
                 Description = createSpaceModel.Description,
                 CreatorId = userId
             };
 
-            var addResult = await _db.Spaces.AddAsync(space);
-            var saveResult = await _db.SaveChangesAsync();
+            await _db.Spaces.AddAsync(space, ct);
+            await _db.SaveChangesAsync(ct);
             return space;
         }
 
         public async Task<Space> GetSpaceByIdAsync(Guid spaceId, CancellationToken ct = default)
         {
             var space = await _db.Spaces
-                .Include(u => u.CreatorId)
+                .Include(u => u.Creator)
                 .Include(s => s.SpaceMembers)
                     .ThenInclude(u => u.User)
                 .AsNoTracking()
@@ -104,7 +105,9 @@ namespace food.Infrastructure.Database.Repository
             {
                 using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync();
+                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync(ct);
+                if (space is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
                 if (!string.IsNullOrWhiteSpace(modifySpaceModel.Name))
                 {
@@ -116,11 +119,12 @@ namespace food.Infrastructure.Database.Repository
                     space.Description = modifySpaceModel.Description;
                 }
 
-                var changeResult = await _db.SaveChangesAsync();
-                await tx.CommitAsync();
+                await _db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
             });
 
-            return space;
+            // 修改后重新查询一次，返回包含 Creator / SpaceMembers 的完整最新数据
+            return await GetSpaceByIdAsync(spaceId, ct);
         }
 
         public async Task<Space> DeleteSpaceAsync(Guid spaceId, CancellationToken ct = default)
@@ -131,16 +135,20 @@ namespace food.Infrastructure.Database.Repository
             {
                 using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync();
+                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync(ct);
+                if (space is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
                 if (space.DeletedAt is null)
                 {
                     space.DeletedAt = DateTimeOffset.UtcNow;
                     await _db.SaveChangesAsync(ct);
                 }
-                await tx.CommitAsync();
+                await tx.CommitAsync(ct);
             });
-            return space;
+
+            // 删除后重新查询一次，返回包含 Creator / SpaceMembers 的完整最新数据
+            return await GetSpaceByIdAsync(spaceId, ct);
         }
 
         public async Task<Space> RestoreSpace(Guid spaceId, CancellationToken ct = default)
@@ -151,16 +159,20 @@ namespace food.Infrastructure.Database.Repository
             {
                 using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync();
+                space = await _db.Spaces.FromSqlRaw(SpaceSQL.SELECT_BY_ID_FOR_UPDATE, spaceId).FirstOrDefaultAsync(ct);
+                if (space is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
                 if (space.DeletedAt is not null)
                 {
                     space.DeletedAt = null;
                     await _db.SaveChangesAsync(ct);
                 }
-                await tx.CommitAsync();
+                await tx.CommitAsync(ct);
             });
-            return space;
+
+            // 恢复后重新查询一次，返回包含 Creator / SpaceMembers 的完整最新数据
+            return await GetSpaceByIdAsync(spaceId, ct);
         }
 
         public async Task<UserRole> GetSpaceMemberRoleBySpaceIdAndUserId(Guid spaceId, Guid userId, CancellationToken ct = default)
@@ -176,12 +188,13 @@ namespace food.Infrastructure.Database.Repository
         {
             var spaceMember = new SpaceMember
             {
+                Id = Guid.NewGuid(),
                 SpaceId = spaceId,
                 UserId = userId,
                 Role = userRole
             };
-            var addResult = await _db.SpaceMembers.AddAsync(spaceMember);
-            var saveResult = await _db.SaveChangesAsync();
+            await _db.SpaceMembers.AddAsync(spaceMember, ct);
+            await _db.SaveChangesAsync(ct);
             return spaceMember;
         }
     }

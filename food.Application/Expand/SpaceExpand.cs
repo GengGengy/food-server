@@ -1,6 +1,7 @@
 ﻿using food.Application.Contracts.Responses.Space;
 using food.Application.Contracts.Responses.UserAndAuth;
 using food.Domain.Entities;
+using food.Domain.Enum;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -10,19 +11,29 @@ namespace food.Application.Expand
     public static class SpaceExpand
     {
         public static SpaceResponse ToResponse(this Space space, Guid userId, bool isAdmin)
-            => new SpaceResponse()
+        {
+            var role = isAdmin
+                ? UserRole.OWNER
+                : space.SpaceMembers?.FirstOrDefault(f => f.UserId == userId)?.Role;
+
+            // 兜底：导航属性未加载时，创建者仍按 OWNER 处理
+            if ((role is null || role == UserRole.UnKnown) && space.CreatorId == userId)
+                role = UserRole.OWNER;
+
+            return new SpaceResponse()
             {
                 Id = space.Id,
                 Name = space.Name,
                 Description = space.Description,
-                CreatorId = space.Creator.Id,
-                MyRole = (isAdmin ? Domain.Enum.UserRole.OWNER : space.SpaceMembers?.FirstOrDefault(f => f.UserId == userId)?.Role) ?? Domain.Enum.UserRole.UnKnown,
+                CreatorId = space.CreatorId,
+                MyRole = role ?? UserRole.UnKnown,
                 MemberCount = space.SpaceMembers?.Count ?? 0,
-                CreatorName = space.Creator.DisplayName,
-                CreatorEmail = space.Creator.EmailLower,
+                CreatorName = space.Creator?.DisplayName ?? string.Empty,
+                CreatorEmail = space.Creator?.EmailLower ?? string.Empty,
                 CreatedAt = space.CreatedAt,
                 UpdateAt = space.UpdatedAt,
                 DeletedAt = space.DeletedAt,
             };
+        }
     }
 }

@@ -10,7 +10,7 @@ namespace food.Infrastructure.Database.Configurations
         {
             builder.ToTable("space_member_notes");
             builder.HasKey(n => n.Id);
-            builder.Property(n => n.Id).HasColumnName("id");
+            builder.Property(n => n.Id).HasColumnName("id").ValueGeneratedOnAdd();
             builder.Property(n => n.SpaceId).HasColumnName("space_id");
             builder.Property(n => n.AuthorId).HasColumnName("author_id");
             builder.Property(n => n.TargetId).HasColumnName("target_id");

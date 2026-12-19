@@ -77,11 +77,14 @@ namespace food.Application.Spaces
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
             var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel);
-            if(space.Id != default)
+            if (space.Id != default)
             {
-                var spaceMember = await _spaceRepository.AddSpaceMemberAsync(space.Id, currentUserId, UserRole.OWNER);
+                await _spaceRepository.AddSpaceMemberAsync(space.Id, currentUserId, UserRole.OWNER);
             }
-            return space.ToResponse(currentUserId, currentIsAdmin);
+
+            // 创建者成员写入后重新查询一次，返回包含 Creator / SpaceMembers 的完整最新数据
+            var created = await _spaceRepository.GetSpaceByIdAsync(space.Id, ct);
+            return created.ToResponse(currentUserId, currentIsAdmin);
         }
 
         public async Task<SpaceResponse> ModifySpaceAsync(Guid spaceId, ModifySpaceModel modifySpaceModel, CancellationToken ct = default)

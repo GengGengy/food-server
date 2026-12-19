@@ -1,4 +1,5 @@
 ﻿using food.Domain.Entities;
+using food.Domain.Enum;
 using Microsoft.EntityFrameworkCore;
 
 namespace food.Infrastructure.Database

@@ -8,6 +8,7 @@ using food.Infrastructure.Database.SQL;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using System.Net;
 
 namespace food.Infrastructure.Database.Repository
 {
@@ -85,6 +86,7 @@ namespace food.Infrastructure.Database.Repository
         {
             var user = new User
             {
+                Id = Guid.NewGuid(),
                 EmailLower = email.ToLowerInvariant(),
                 PasswordHash = password,
                 DisplayName = dispalyName,
@@ -112,7 +114,10 @@ namespace food.Infrastructure.Database.Repository
             await strategy.ExecuteAsync(async () =>
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
-                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync(ct);
+                if (user is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
+
                 if (!string.IsNullOrWhiteSpace(model.DisplayName))
                     user.DisplayName = model.DisplayName.Trim();
                 if (!string.IsNullOrWhiteSpace(model.Password))
@@ -122,11 +127,13 @@ namespace food.Infrastructure.Database.Repository
                     user.AllowSendEmail = model.AllowEmail.Value;
                 }
 
-                await _db.SaveChangesAsync();
+                await _db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
             });
-            
-            return user;
+
+            // 修改后重新查询一次，返回数据库中的最新数据
+            return await _db.Users.AsNoTracking().FirstOrDefaultAsync(f => f.Id.Equals(userId), ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
         }
 
         public async Task<User> DeleteUserAsync(Guid userId, CancellationToken ct = default)
@@ -139,7 +146,9 @@ namespace food.Infrastructure.Database.Repository
             await strategy.ExecuteAsync(async () =>
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
-                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync(ct);
+                if (user is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
 
                 if (user.DeletedAt is null)
                 {
@@ -149,7 +158,9 @@ namespace food.Infrastructure.Database.Repository
                 await tx.CommitAsync(ct);
             });
 
-            return user;
+            // 删除后重新查询一次，返回数据库中的最新数据
+            return await _db.Users.AsNoTracking().FirstOrDefaultAsync(f => f.Id.Equals(userId), ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
         }
 
         public async Task<User> RestoreUserAsync(Guid userId, CancellationToken ct = default)
@@ -162,7 +173,9 @@ namespace food.Infrastructure.Database.Repository
             await strategy.ExecuteAsync(async () =>
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
-                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync();
+                user = await _db.Users.FromSqlRaw(UserSQL.SELECT_BY_ID_FOR_UPDATE, userId).FirstOrDefaultAsync(ct);
+                if (user is null)
+                    throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
 
                 if (user.DeletedAt is not null)
                 {
@@ -172,7 +185,9 @@ namespace food.Infrastructure.Database.Repository
                 await tx.CommitAsync(ct);
             });
 
-            return user;
+            // 恢复后重新查询一次，返回数据库中的最新数据
+            return await _db.Users.AsNoTracking().FirstOrDefaultAsync(f => f.Id.Equals(userId), ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
         }
 
     }
