@@ -86,5 +86,7 @@ namespace food.Application.Infrastructure.Repository
         /// 获取当前作者对指定成员的备注
         /// </summary>
         Task<SpaceMemberNote?> GetSpaceMemberNoteAsync(Guid spaceId, Guid authorId, Guid targetId, CancellationToken ct = default);
+
+        Task<List<Guid>> GetAllUserIdBySpaceIdSync(IEnumerable<Guid> spaceId, CancellationToken ct = default);
     }
 }

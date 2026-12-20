@@ -19,6 +19,7 @@ namespace food.Infrastructure
             services.AddSingleton<IJwtTokenManager, JwtTokenManager>();
             services.AddScoped<IMailProvide, MailProvide>();
             services.AddScoped<IVerificationCodeStore, RedisVerificationCodeStore>();
+            services.AddScoped<IMessageUnreadCountStore, RedisVerificationCodeStore>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<ISpaceRepository, SpaceRepository>();
             services.AddScoped<IMessageRepository, MessageRepository>();

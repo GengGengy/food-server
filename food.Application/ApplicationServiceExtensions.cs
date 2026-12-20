@@ -1,6 +1,6 @@
 using food.Application.Auth;
 using food.Application.Infrastructure.Repository;
-using food.Application.Message;
+using food.Application.Messages;
 using food.Application.Spaces;
 using food.Application.Users;
 using Microsoft.Extensions.DependencyInjection;

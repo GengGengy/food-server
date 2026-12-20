@@ -102,6 +102,31 @@ namespace food.Infrastructure.Database.Repository
                 .ToListAsync(ct);
         }
 
+        public async Task<List<Guid>> GetAllUserIdsAsync(CancellationToken ct = default)
+        {
+            return await _db.Users
+                .Where(w => w.DeletedAt == null)
+                .Select(s => s.Id)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<Guid>> GetActiveUserIdsAsync(IEnumerable<Guid> userIds, CancellationToken ct = default)
+        {
+            var ids = userIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? new List<Guid>();
+            if (ids.Count == 0)
+                return new List<Guid>();
+
+            return await _db.Users
+                .Where(w => w.DeletedAt == null && ids.Contains(w.Id))
+                .Select(s => s.Id)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<string>> GetAllAllowSendEmailByUserIdsAsync(IEnumerable<Guid> userIds, CancellationToken ct = default)
+        {
+            return await _db.Users.Where(w => userIds.Contains(w.Id) && w.AllowSendEmail).Select(s => s.EmailLower).ToListAsync(ct);
+        }
+
         public async Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
         {
             _logger.LogInformation("CreateUserAsync start: email={Email}, isAdmin={IsAdmin}", email, isAdmin);

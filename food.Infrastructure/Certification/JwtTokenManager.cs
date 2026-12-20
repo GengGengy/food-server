@@ -65,7 +65,7 @@ end
             _logger.LogInformation($"IssueAsync-accessToken：{accessToken}，refreshToken：{refreshToken}");
 
             int.TryParse(_configuration["JwtSettings:RefreshExpireHour"]!, out var refreshExpireHour);
-            var refreshPayload = new RefreshPayload(userId, email, isAdmin, sessionId, refreshToken.ToHash_SHA256(email));
+            var refreshPayload = new RefreshPayload(userId, email, isAdmin, sessionId, refreshToken.ToHash_SHA256());
             _logger.LogInformation($"IssueAsync-refreshExpireHour：{refreshExpireHour}，refreshPayload：{JsonSerializer.Serialize(refreshPayload)}");
 
             //查到旧值再写回redis给session做黑名单
@@ -105,6 +105,7 @@ end
             if (refreshPayloadResult.IsNull)
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：不存在已有的登录信息");
             var refreshPayload = JsonSerializer.Deserialize<RefreshPayload>(refreshPayloadResult.ToString());
+            // RefreshToken 为高熵随机串，统一使用无盐 SHA256，登录/校验/轮换三处保持一致
             if(!sessionId.Equals(refreshPayload.SessionId) || !refreshToken.ToHash_SHA256().Equals(refreshPayload.RefreshTokenHashSHA256))
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：当前SessionId或RefreshToken已过期或是无效的");
             var jwtId = Guid.NewGuid();

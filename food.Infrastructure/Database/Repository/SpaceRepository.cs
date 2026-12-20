@@ -291,6 +291,26 @@ namespace food.Infrastructure.Database.Repository
                 .FirstOrDefaultAsync(m => m.Id.Equals(spaceMemberId) && m.SpaceId.Equals(spaceId) && m.DeletedAt == null, ct);
         }
 
+        public async Task<List<Guid>> GetAllUserIdBySpaceIdSync(IEnumerable<Guid> spaceIds, CancellationToken ct = default)
+        {
+            var ids = spaceIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? new List<Guid>();
+            if (ids.Count == 0)
+                return new List<Guid>();
+
+            var userIds = await _db.SpaceMembers
+                .Where(w => w.DeletedAt == null
+                    && ids.Contains(w.SpaceId)
+                    && w.Space.DeletedAt == null
+                    && w.User.DeletedAt == null)
+                .Select(s => s.UserId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            _logger.LogInformation("GetAllUserIdBySpaceIdSync success: spaceCount={SpaceCount}, userCount={UserCount}",
+                ids.Count, userIds.Count);
+            return userIds;
+        }
+
         public async Task<SpaceMember> AddSpaceMemberAsync(Guid spaceId, Guid userId, UserRole userRole, CancellationToken ct = default)
         {
             _logger.LogInformation("AddSpaceMemberAsync start: spaceId={SpaceId}, userId={UserId}, role={Role}", spaceId, userId, userRole);

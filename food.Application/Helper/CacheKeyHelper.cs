@@ -16,5 +16,10 @@
         {
             return $"auth:abandon_session:{sessionId}";
         }
+
+        public static string GetUnreadMessageCountKey(Guid userId)
+        {
+            return $"message:unread:{userId}";
+        }
     }
 }
