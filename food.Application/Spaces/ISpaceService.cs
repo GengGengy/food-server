@@ -1,13 +1,7 @@
 ﻿using food.Application.Contracts.Requests.Space;
 using food.Application.Contracts.Responses;
 using food.Application.Contracts.Responses.Space;
-using food.Application.Helper;
-using food.Application.Infrastructure;
-using food.Application.Infrastructure.Repository;
-using food.Domain.Entities;
 using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace food.Application.Spaces
 {
@@ -27,11 +21,13 @@ namespace food.Application.Spaces
 
         Task<SpaceResponse> RestoreSpaceAsync(Guid spaceId, CancellationToken ct = default);
 
-        Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string search, string? cursor = null, CancellationToken ct = default);
+        Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string? search, string? cursor = null, CancellationToken ct = default);
 
         Task<SpaceMemberResponse> CreateSpaceMemberAsync(Guid spaceId, CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct = default);
 
-        Task<SpaceMemberResponse> ModifySpaceMemberAsync(Guid spaceId, Guid memberId, ModifySpaceMemberModel modifySpaceMemberModel, CancellationToken ct = default);
+        Task<SpaceMemberResponse> ModifySpaceMemberNoteAsync(Guid spaceId, Guid memberId, ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct = default);
+
+        Task<SpaceMemberResponse> ModifySpaceMemberPermissionAsync(Guid spaceId, Guid memberId, ModifySpaceMemberPermissionModel modifySpaceMemberPermissionModel, CancellationToken ct = default);
 
         Task<SpaceMemberResponse> DeleteSpaceMemberAsync(Guid spaceId, Guid memberId, CancellationToken ct = default);
     }

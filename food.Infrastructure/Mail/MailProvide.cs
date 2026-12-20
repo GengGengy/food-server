@@ -23,11 +23,21 @@ namespace food.Infrastructure.Mail
 
         public async Task SendByYeahAsync(string mailTo, string mailTitle, string mailContent,
             CancellationToken cancellationToken = default)
+            => await SendByYeahAsync(new[] { mailTo }, mailTitle, mailContent, cancellationToken);
+
+        public async Task SendByYeahAsync(IEnumerable<string> mailTos, string mailTitle, string mailContent,
+            CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(mailTo))
+            var toList = mailTos?
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList() ?? new List<string>();
+
+            if (toList.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "收件人不能为空");
 
-            _logger.LogInformation("SendEmail start: to={MailTo}, subject={Subject}", mailTo, mailTitle);
+            _logger.LogInformation("SendEmail start: toCount={ToCount}, subject={Subject}", toList.Count, mailTitle);
 
             var section = _config.GetSection("MailSettings:Yeah");
             var host = section["SMTP"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:SMTP");
@@ -46,7 +56,8 @@ namespace food.Infrastructure.Mail
 
                 var message = new MimeMessage();
                 message.From.Add(MailboxAddress.Parse(account));
-                message.To.Add(MailboxAddress.Parse(mailTo));
+                foreach (var to in toList)
+                    message.Bcc.Add(MailboxAddress.Parse(to));
                 message.Subject = mailTitle;
                 message.Body = new TextPart("plain") { Text = mailContent };
 
@@ -57,13 +68,13 @@ namespace food.Infrastructure.Mail
                 await client.SendAsync(new SendRequest(message), cancellationToken);
                 await client.DisconnectAsync(true, cancellationToken);
 
-                _logger.LogInformation("SendEmail success: to={MailTo}", mailTo);
+                _logger.LogInformation("SendEmail success: toCount={ToCount}", toList.Count);
             }
             catch (Exception e) when (e is not KnowException)
             {
-                _logger.LogError(e, "SendEmail failed: to={MailTo}", mailTo);
+                _logger.LogError(e, "SendEmail failed: toCount={ToCount}", toList.Count);
                 throw new KnowException(HttpStatusCode.InternalServerError,
-                    $"发送邮件失败（to={mailTo}）", e);
+                    $"发送邮件失败（收件人数量={toList.Count}）", e);
             }
         }
     }

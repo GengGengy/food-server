@@ -6,6 +6,7 @@ using food.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+//TODO 缓存查询结果
 namespace food.Api.Controllers
 {
     [Route("api")]
@@ -69,6 +70,7 @@ namespace food.Api.Controllers
             return await _userService.AdminModifyUserAsync(id, userModel, ct);
         }
 
+        //TODO 删除用户时，要处理为空间创建人的情况，以及其他未考虑到的问题，空间成员也要同步软删除
         [AdminAuthorize]
         [HttpDelete("admin/users/{id}")]
         public async Task<UserResponse> AdminDeleteUser([FromRoute] Guid id, CancellationToken ct)
@@ -77,6 +79,7 @@ namespace food.Api.Controllers
             return await _userService.AdminDeleteUserAsync(id, ct);
         }
 
+        //TODO 恢复的时候要将其空间共享成员同步恢复
         [AdminAuthorize]
         [HttpPost("admin/users/{id}/restore")]
         public async Task<UserResponse> AdminRestoreUser([FromRoute] Guid id, CancellationToken ct)

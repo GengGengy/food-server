@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace food.Api.Controllers
 {
-    //TODO 支持复制其他空间的菜品到新建的空间
+    //TODO 缓存查询结果
     //TODO 要有预置的常用单位表，支持建空间自动复制到新建的空间
     [Route("api/spaces")]
     [ApiController]
@@ -48,6 +48,7 @@ namespace food.Api.Controllers
             return await _spaceService.GetTrashSpaceByPageAsync(pageSize, search, cursor, ct);
         }
 
+        //TODO 新建空间的时候，支持复制其他空间的菜品到新建的空间
         [HttpPost]
         public async Task<SpaceResponse> CreateSpaceAsync([FromBody] CreateSpaceModel createSpaceModel, CancellationToken ct)
         {
@@ -79,23 +80,47 @@ namespace food.Api.Controllers
             return await _spaceService.RestoreSpaceAsync(spaceId, ct);
         }
 
-
         [HttpGet("{spaceId}/members")]
         [SpaceAuthorize]
-        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync([FromQuery] int pageSize, [FromRoute] Guid spaceId,
-            [FromQuery] string search, [FromQuery] string? cursor = null)
-            => await _spaceService.GetSpaceMemberByPageAsync(pageSize, spaceId, search, cursor);
+        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync([FromRoute] Guid spaceId,
+            [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
+        {
+            _logger.LogInformation("HTTP GET /api/spaces/{SpaceId}/members pageSize={PageSize}, search={Search}", spaceId, pageSize, search);
+            return await _spaceService.GetSpaceMemberByPageAsync(pageSize, spaceId, search, cursor, ct);
+        }
 
         [HttpPost("{spaceId}/members")]
-        public async Task<SpaceMemberResponse> CreateSpaceMember([FromRoute] Guid spaceId, [FromBody] CreateSpaceMemberModel createSpaceMemberModel)
-            => await _spaceService.CreateSpaceMemberAsync(spaceId, createSpaceMemberModel);
+        [SpaceManagerAuthorize]
+        public async Task<SpaceMemberResponse> CreateSpaceMember([FromRoute] Guid spaceId, [FromBody] CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /api/spaces/{SpaceId}/members userId={UserId}", spaceId, createSpaceMemberModel.UserId);
+            return await _spaceService.CreateSpaceMemberAsync(spaceId, createSpaceMemberModel, ct);
+        }
 
-        [HttpPatch("{spaceId}/members/{spaceMemberId}")]
-        public async Task<SpaceMemberResponse> ModifySpaceMember([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId, [FromBody] ModifySpaceMemberModel modifySpaceMemberModel)
-            => await _spaceService.ModifySpaceMemberAsync(spaceId, spaceMemberId, modifySpaceMemberModel);
+        [HttpPatch("{spaceId}/members/{spaceMemberId}/note")]
+        [SpaceAuthorize]
+        public async Task<SpaceMemberResponse> ModifySpaceMemberNote([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId,
+            [FromBody] ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP PATCH /api/spaces/{SpaceId}/members/{MemberId}/note", spaceId, spaceMemberId);
+            return await _spaceService.ModifySpaceMemberNoteAsync(spaceId, spaceMemberId, modifySpaceMemberNoteModel, ct);
+        }
+
+        [HttpPatch("{spaceId}/members/{spaceMemberId}/permission")]
+        [SpaceManagerAuthorize]
+        public async Task<SpaceMemberResponse> ModifySpaceMemberPermission([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId,
+            [FromBody] ModifySpaceMemberPermissionModel modifySpaceMemberPermissionModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP PATCH /api/spaces/{SpaceId}/members/{MemberId}/permission", spaceId, spaceMemberId);
+            return await _spaceService.ModifySpaceMemberPermissionAsync(spaceId, spaceMemberId, modifySpaceMemberPermissionModel, ct);
+        }
 
         [HttpDelete("{spaceId}/members/{spaceMemberId}")]
-        public async Task<SpaceMemberResponse> DeleteSpaceMember([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId)
-            => await _spaceService.DeleteSpaceMemberAsync(spaceId, spaceMemberId);
+        [SpaceManagerAuthorize]
+        public async Task<SpaceMemberResponse> DeleteSpaceMember([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP DELETE /api/spaces/{SpaceId}/members/{MemberId}", spaceId, spaceMemberId);
+            return await _spaceService.DeleteSpaceMemberAsync(spaceId, spaceMemberId, ct);
+        }
     }
 }

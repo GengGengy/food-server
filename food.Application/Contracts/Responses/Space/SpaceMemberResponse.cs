@@ -11,6 +11,9 @@ namespace food.Application.Contracts.Responses.Space
         [JsonPropertyName("spaceMemberId")]
         public Guid Id { get; set; }
 
+        [JsonPropertyName("userId")]
+        public Guid UserId { get; set; }
+
         [JsonPropertyName("email")]
         public string Email { get; set; }
 

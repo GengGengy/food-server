@@ -174,7 +174,7 @@ namespace food.Application.Spaces
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
-        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string search, string? cursor = null, CancellationToken ct = default)
+        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string? search, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
             {
@@ -183,40 +183,74 @@ namespace food.Application.Spaces
             }
             var (createTime, id) = DecodeCursor(cursor);
             var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("GetSpaceMemberByPageAsync start: userId={UserId}, pageSize={PageSize}, search={Search}",
-                currentUserId, pageSize, search);
-            var resultList = await _spaceRepository.GetSpaceMemberListByLastIdAsync(pageSize, spaceId, search, createTime, id, false, ct);
-            var lastSpace = resultList.LastOrDefault();
-            _logger.LogInformation("GetSpaceMemberByPageAsync success: count={Count}", resultList.Count);
+            _logger.LogInformation("GetSpaceMemberByPageAsync start: spaceId={SpaceId}, userId={UserId}, pageSize={PageSize}, search={Search}",
+                spaceId, currentUserId, pageSize, search);
+            var resultList = await _spaceRepository.GetSpaceMemberListByLastIdAsync(pageSize, spaceId, search ?? string.Empty, createTime, id, false, ct);
+            var lastMember = resultList.LastOrDefault();
+            _logger.LogInformation("GetSpaceMemberByPageAsync success: spaceId={SpaceId}, count={Count}", spaceId, resultList.Count);
 
-            var spaceMemberNotes = await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId);
+            var targetIds = resultList.Select(m => m.UserId).Distinct().ToList();
+            var spaceMemberNotes = targetIds.Count == 0
+                ? new List<SpaceMemberNote>()
+                : await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId, ct, targetIds);
 
             return new CursorTimeIdPageResponse<SpaceMemberResponse>(
-                resultList.Select(s => s.ToResponse(spaceMemberNotes)), lastSpace?.CreatedAt, lastSpace?.Id);
+                resultList.Select(s => s.ToResponse(spaceMemberNotes)), lastMember?.CreatedAt, lastMember?.Id);
         }
 
         public async Task<SpaceMemberResponse> CreateSpaceMemberAsync(Guid spaceId, CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            var spaceMember = await _spaceRepository.AddSpaceMemberAsync(spaceId, createSpaceMemberModel.UserId, UserRole.MEMBER);
-            var spaceMemberNotes = await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId);
-            return spaceMember.ToResponse(spaceMemberNotes);
+            _logger.LogInformation("CreateSpaceMember start: spaceId={SpaceId}, targetUserId={TargetUserId}, operatorId={OperatorId}",
+                spaceId, createSpaceMemberModel.UserId, currentUserId);
+
+            var spaceMember = await _spaceRepository.AddSpaceMemberAsync(spaceId, createSpaceMemberModel.UserId, UserRole.MEMBER, ct);
+            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+
+            _logger.LogInformation("CreateSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, spaceMember.Id);
+            return spaceMember.ToResponse(note);
         }
 
-        public async Task<SpaceMemberResponse> ModifySpaceMemberAsync(Guid spaceId, Guid memberId, ModifySpaceMemberModel modifySpaceMemberModel, CancellationToken ct = default)
+        public async Task<SpaceMemberResponse> ModifySpaceMemberNoteAsync(Guid spaceId, Guid memberId, ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            var spaceMember = await _spaceRepository.ModifySpaceMemberAsync(currentUserId, memberId, modifySpaceMemberModel.Note, modifySpaceMemberModel.CanManage, ct);
-            var spaceMemberNotes = await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId);
-            return spaceMember.ToResponse(spaceMemberNotes);
+            _logger.LogInformation("ModifySpaceMemberNote start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
+                spaceId, memberId, currentUserId);
+
+            var spaceMember = await _spaceRepository.ModifySpaceMemberNoteAsync(spaceId, memberId, currentUserId, modifySpaceMemberNoteModel.Note, ct);
+            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+
+            _logger.LogInformation("ModifySpaceMemberNote success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
+            return spaceMember.ToResponse(note);
         }
-    
+
+        public async Task<SpaceMemberResponse> ModifySpaceMemberPermissionAsync(Guid spaceId, Guid memberId, ModifySpaceMemberPermissionModel modifySpaceMemberPermissionModel, CancellationToken ct = default)
+        {
+            var currentUserId = _currentUser.Current().UserId;
+            if (modifySpaceMemberPermissionModel.CanManage is null)
+                throw new KnowException(HttpStatusCode.BadRequest, "请指定是否可管理空间");
+
+            _logger.LogInformation("ModifySpaceMemberPermission start: spaceId={SpaceId}, memberId={MemberId}, canManage={CanManage}, operatorId={OperatorId}",
+                spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, currentUserId);
+
+            var spaceMember = await _spaceRepository.ModifySpaceMemberPermissionAsync(spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, ct);
+            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+
+            _logger.LogInformation("ModifySpaceMemberPermission success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
+            return spaceMember.ToResponse(note);
+        }
+
         public async Task<SpaceMemberResponse> DeleteSpaceMemberAsync(Guid spaceId, Guid memberId, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            var spaceMember = await _spaceRepository.DeleteSpaceMemberAsync(memberId, ct);
-            var spaceMemberNotes = await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId);
-            return spaceMember.ToResponse(spaceMemberNotes);
+            _logger.LogInformation("DeleteSpaceMember start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
+                spaceId, memberId, currentUserId);
+
+            var spaceMember = await _spaceRepository.DeleteSpaceMemberAsync(spaceId, memberId, ct);
+            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+
+            _logger.LogInformation("DeleteSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
+            return spaceMember.ToResponse(note);
         }
     }
 }

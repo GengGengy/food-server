@@ -1,10 +1,6 @@
 ﻿using food.Application.Contracts.Responses.Space;
-using food.Application.Contracts.Responses.UserAndAuth;
 using food.Domain.Entities;
 using food.Domain.Enum;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace food.Application.Expand
 {
@@ -35,15 +31,22 @@ namespace food.Application.Expand
             };
         }
 
-        public static SpaceMemberResponse ToResponse(this SpaceMember spaceMember, IEnumerable<SpaceMemberNote> spaceMemberNotes)
+        public static SpaceMemberResponse ToResponse(this SpaceMember spaceMember, IEnumerable<SpaceMemberNote>? spaceMemberNotes)
+        {
+            var note = spaceMemberNotes?.FirstOrDefault(f => f.TargetId == spaceMember.UserId);
+            return spaceMember.ToResponse(note);
+        }
+
+        public static SpaceMemberResponse ToResponse(this SpaceMember spaceMember, SpaceMemberNote? note)
         {
             return new SpaceMemberResponse()
             {
                 Id = spaceMember.Id,
-                Email = spaceMember.User.EmailLower,
-                DisplayName = spaceMember.User.DisplayName,
+                UserId = spaceMember.UserId,
+                Email = spaceMember.User?.EmailLower ?? string.Empty,
+                DisplayName = spaceMember.User?.DisplayName ?? string.Empty,
                 UserRole = spaceMember.Role,
-                Note = spaceMemberNotes?.FirstOrDefault(f => f.TargetId == spaceMember.UserId)?.Note
+                Note = note?.Note
             };
         }
     }

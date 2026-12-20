@@ -96,8 +96,10 @@ namespace food.Infrastructure.Database.Repository
         public async Task<List<Guid>> GetUserIdsBySearchAsync(string search, CancellationToken ct = default)
         {
             var lowSearch = search.ToLowerInvariant();
-            var userIds = _db.Users.Where(w => w.EmailLower.Contains(lowSearch) || w.DisplayName.Contains(search)).Select(s => s.Id);
-            return userIds.ToList();
+            return await _db.Users
+                .Where(w => w.DeletedAt == null && (w.EmailLower.Contains(lowSearch) || w.DisplayName.Contains(search)))
+                .Select(s => s.Id)
+                .ToListAsync(ct);
         }
 
         public async Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
