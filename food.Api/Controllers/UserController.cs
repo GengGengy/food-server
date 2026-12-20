@@ -4,7 +4,6 @@ using food.Application.Contracts.Responses;
 using food.Application.Contracts.Responses.UserAndAuth;
 using food.Application.Users;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace food.Api.Controllers
@@ -23,75 +22,67 @@ namespace food.Api.Controllers
             _userService = userService;
         }
 
-        /// <summary>
-        /// 获取当前登录用户信息
-        /// </summary>
-        /// <returns></returns>
         [HttpGet("users/me")]
-        public async Task<UserResponse> GetCurrentUserInfo()
-            => await _userService.GetCurrentUserAsync();
+        public async Task<UserResponse> GetCurrentUserInfo(CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP GET /api/users/me");
+            return await _userService.GetCurrentUserAsync(ct);
+        }
 
-        /// <summary>
-        /// 部分修改用户数据
-        /// </summary>
-        /// <param name="modifyUserModel"></param>
-        /// <returns></returns>
         [HttpPatch("users/me")]
-        public async Task<UserResponse> ModifyCurrentUser([FromBody] ModifyUserModel modifyUserModel)
-            => await _userService.ModifyCurrentUserAsync(modifyUserModel);
+        public async Task<UserResponse> ModifyCurrentUser([FromBody] ModifyUserModel modifyUserModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP PATCH /api/users/me");
+            return await _userService.ModifyCurrentUserAsync(modifyUserModel, ct);
+        }
 
-        /// <summary>
-        /// 分页获取当前全部用户不包含删除
-        /// </summary>
-        /// <param name="pageSize"></param>
-        /// <param name="lastDataCreateDateTimeOffset"></param>
-        /// <param name="lastDataId"></param>
-        /// <returns></returns>
         [HttpGet("users")]
-        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? search = null, [FromQuery] string? cursor = null)
-            => await _userService.GetUserDirectoryItemListByPageAsync(pageSize, search, cursor);
+        public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetAllUsersByPage(
+            [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
+        {
+            _logger.LogInformation("HTTP GET /api/users pageSize={PageSize}, search={Search}", pageSize, search);
+            return await _userService.GetUserDirectoryItemListByPageAsync(pageSize, search, cursor, ct);
+        }
 
-        /// <summary>
-        /// 管理员分页获取当前全部用户包含删除
-        /// </summary>
-        /// <param name="pageSize"></param>
-        /// <param name="lastDataCreateDateTimeOffset"></param>
-        /// <param name="lastDataId"></param>
-        /// <returns></returns>
         [AdminAuthorize]
         [HttpGet("admin/users")]
-        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage([FromQuery] int pageSize, [FromQuery] string? search = null, [FromQuery] string? cursor = null)
-            => await _userService.AdminGetAllUsersByPageAsync(pageSize, search, cursor);
+        public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPage(
+            [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
+        {
+            _logger.LogInformation("HTTP GET /api/admin/users pageSize={PageSize}, search={Search}", pageSize, search);
+            return await _userService.AdminGetAllUsersByPageAsync(pageSize, search, cursor, ct);
+        }
 
-        /// <summary>
-        /// 管理员创建用户
-        /// </summary>
-        /// <param name="userModel"></param>
-        /// <returns></returns>
         [AdminAuthorize]
         [HttpPost("admin/users")]
-        public async Task<UserResponse> AdminCreateUser([FromBody] NoCheckEmailCreateUserModel userModel)
-            => await _userService.AdminCreateUserAsync(userModel);
+        public async Task<UserResponse> AdminCreateUser([FromBody] NoCheckEmailCreateUserModel userModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /api/admin/users email={Email}", userModel.Email);
+            return await _userService.AdminCreateUserAsync(userModel, ct);
+        }
 
-        /// <summary>
-        /// 管理员修改用户
-        /// </summary>
-        /// <param name="id"></param>
-        /// <param name="userModel"></param>
-        /// <returns></returns>
         [AdminAuthorize]
         [HttpPatch("admin/users/{id}")]
-        public async Task<UserResponse> AdminUpdateUser([FromRoute] Guid id, [FromBody] ModifyUserModel userModel)
-            => await _userService.AdminModifyUserAsync(id, userModel);
+        public async Task<UserResponse> AdminUpdateUser([FromRoute] Guid id, [FromBody] ModifyUserModel userModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP PATCH /api/admin/users/{UserId}", id);
+            return await _userService.AdminModifyUserAsync(id, userModel, ct);
+        }
 
-        /// <summary>
-        /// 管理员删除用户
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [AdminAuthorize]
         [HttpDelete("admin/users/{id}")]
-        public async Task<UserResponse> AdminDeleteUser([FromRoute] Guid id)
-            => await _userService.AdminDeleteUserAsync(id);
+        public async Task<UserResponse> AdminDeleteUser([FromRoute] Guid id, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP DELETE /api/admin/users/{UserId}", id);
+            return await _userService.AdminDeleteUserAsync(id, ct);
+        }
+
+        [AdminAuthorize]
+        [HttpPost("admin/users/{id}/restore")]
+        public async Task<UserResponse> AdminRestoreUser([FromRoute] Guid id, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /api/admin/users/{UserId}/restore", id);
+            return await _userService.AdminRestoreUserAsync(id, ct);
+        }
     }
 }

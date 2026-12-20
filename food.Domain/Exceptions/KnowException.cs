@@ -42,7 +42,7 @@ namespace food.Domain.Exceptions
         public KnowException(string message)
             : base(message)
         {
-            HttpStatus = (int)HttpStatusCode.ExpectationFailed;
+            HttpStatus = (int)HttpStatusCode.BadRequest;
         }
 
         /// <summary>

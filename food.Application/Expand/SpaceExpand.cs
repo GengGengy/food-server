@@ -31,8 +31,19 @@ namespace food.Application.Expand
                 CreatorName = space.Creator?.DisplayName ?? string.Empty,
                 CreatorEmail = space.Creator?.EmailLower ?? string.Empty,
                 CreatedAt = space.CreatedAt,
-                UpdateAt = space.UpdatedAt,
                 DeletedAt = space.DeletedAt,
+            };
+        }
+
+        public static SpaceMemberResponse ToResponse(this SpaceMember spaceMember, IEnumerable<SpaceMemberNote> spaceMemberNotes)
+        {
+            return new SpaceMemberResponse()
+            {
+                Id = spaceMember.Id,
+                Email = spaceMember.User.EmailLower,
+                DisplayName = spaceMember.User.DisplayName,
+                UserRole = spaceMember.Role,
+                Note = spaceMemberNotes?.FirstOrDefault(f => f.TargetId == spaceMember.UserId)?.Note
             };
         }
     }

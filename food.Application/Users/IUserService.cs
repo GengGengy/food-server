@@ -52,6 +52,11 @@ namespace food.Application.Users
         Task<UserResponse> AdminDeleteUserAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
+        /// 管理员恢复已删除用户
+        /// </summary>
+        Task<UserResponse> AdminRestoreUserAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
         /// 用户获取全部用户选项
         /// </summary>
         /// <returns></returns>

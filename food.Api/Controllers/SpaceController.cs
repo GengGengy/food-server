@@ -4,7 +4,6 @@ using food.Application.Contracts.Responses;
 using food.Application.Contracts.Responses.Space;
 using food.Application.Spaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace food.Api.Controllers
@@ -25,76 +24,78 @@ namespace food.Api.Controllers
             _spaceService = spaceService;
         }
 
-        /// <summary>
-        /// 根据权限分页获取未删除空间
-        /// </summary>
-        /// <param name="pageSize"></param>
-        /// <param name="search"></param>
-        /// <param name="cursor"></param>
-        /// <returns></returns>
         [HttpGet]
-        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetSpaceByPageAsync([FromQuery] int pageSize, [FromQuery] string? search, [FromQuery] string? cursor)
-            => await _spaceService.GetSpaceByPageAsync(pageSize, search, cursor);
+        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetSpaceByPageAsync(
+            [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
+        {
+            _logger.LogInformation("HTTP GET /api/spaces pageSize={PageSize}, search={Search}", pageSize, search);
+            return await _spaceService.GetSpaceByPageAsync(pageSize, search, cursor, ct);
+        }
 
-        /// <summary>
-        /// 根据空间Id获取空间详情
-        /// </summary>
-        /// <param name="spaceId"></param>
-        /// <returns></returns>
         [HttpGet("{spaceId}")]
         [SpaceAuthorize]
-        public async Task<SpaceResponse> GetSpaceDetailByIdAsync([FromRoute] Guid spaceId)
-            => await _spaceService.GetSpaceDetailByIdAsync(spaceId);
+        public async Task<SpaceResponse> GetSpaceDetailByIdAsync([FromRoute] Guid spaceId, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP GET /api/spaces/{SpaceId}", spaceId);
+            return await _spaceService.GetSpaceDetailByIdAsync(spaceId, ct);
+        }
 
-        /// <summary>
-        /// 根据权限分页获取删除空间
-        /// </summary>
-        /// <param name="pageSize"></param>
-        /// <param name="search"></param>
-        /// <param name="cursor"></param>
-        /// <returns></returns>
         [HttpGet("trash")]
-        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync([FromQuery] int pageSize, [FromQuery] string? search, [FromQuery] string? cursor)
-            => await _spaceService.GetTrashSpaceByPageAsync(pageSize, search, cursor);
+        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync(
+            [FromQuery] int pageSize = 20, [FromQuery] string? search = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
+        {
+            _logger.LogInformation("HTTP GET /api/spaces/trash pageSize={PageSize}, search={Search}", pageSize, search);
+            return await _spaceService.GetTrashSpaceByPageAsync(pageSize, search, cursor, ct);
+        }
 
-        /// <summary>
-        /// 创建空间
-        /// </summary>
-        /// <param name="createSpaceModel"></param>
-        /// <returns></returns>
         [HttpPost]
-        public async Task<SpaceResponse> CreateSpaceAsync([FromBody] CreateSpaceModel createSpaceModel)
-            => await _spaceService.CreateSpaceAsync(createSpaceModel);
+        public async Task<SpaceResponse> CreateSpaceAsync([FromBody] CreateSpaceModel createSpaceModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /api/spaces name={Name}", createSpaceModel.Name);
+            return await _spaceService.CreateSpaceAsync(createSpaceModel, ct);
+        }
 
-        /// <summary>
-        /// 修改空间
-        /// </summary>
-        /// <param name="spaceId"></param>
-        /// <param name="modifySpaceModel"></param>
-        /// <returns></returns>
         [HttpPatch("{spaceId}")]
         [SpaceManagerAuthorize]
-        public async Task<SpaceResponse> ModifySpaceAsync([FromRoute] Guid spaceId, [FromBody] ModifySpaceModel modifySpaceModel)
-            => await _spaceService.ModifySpaceAsync(spaceId, modifySpaceModel);
+        public async Task<SpaceResponse> ModifySpaceAsync([FromRoute] Guid spaceId, [FromBody] ModifySpaceModel modifySpaceModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP PATCH /api/spaces/{SpaceId}", spaceId);
+            return await _spaceService.ModifySpaceAsync(spaceId, modifySpaceModel, ct);
+        }
 
-        /// <summary>
-        /// 删除空间
-        /// </summary>
-        /// <param name="spaceId"></param>
-        /// <returns></returns>
         [HttpDelete("{spaceId}")]
         [SpaceManagerAuthorize]
-        public async Task<SpaceResponse> DeleteSpaceAsync([FromRoute] Guid spaceId)
-            => await _spaceService.DeleteSpaceAsync(spaceId);
+        public async Task<SpaceResponse> DeleteSpaceAsync([FromRoute] Guid spaceId, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP DELETE /api/spaces/{SpaceId}", spaceId);
+            return await _spaceService.DeleteSpaceAsync(spaceId, ct);
+        }
 
-        /// <summary>
-        /// 恢复空间
-        /// </summary>
-        /// <param name="spaceId"></param>
-        /// <returns></returns>
         [HttpPost("{spaceId}/restore")]
         [SpaceManagerAuthorize]
-        public async Task<SpaceResponse> RestoreSpaceAsync([FromRoute] Guid spaceId)
-            => await _spaceService.RestoreSpaceAsync(spaceId);
+        public async Task<SpaceResponse> RestoreSpaceAsync([FromRoute] Guid spaceId, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /api/spaces/{SpaceId}/restore", spaceId);
+            return await _spaceService.RestoreSpaceAsync(spaceId, ct);
+        }
+
+
+        [HttpGet("{spaceId}/members")]
+        [SpaceAuthorize]
+        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync([FromQuery] int pageSize, [FromRoute] Guid spaceId,
+            [FromQuery] string search, [FromQuery] string? cursor = null)
+            => await _spaceService.GetSpaceMemberByPageAsync(pageSize, spaceId, search, cursor);
+
+        [HttpPost("{spaceId}/members")]
+        public async Task<SpaceMemberResponse> CreateSpaceMember([FromRoute] Guid spaceId, [FromBody] CreateSpaceMemberModel createSpaceMemberModel)
+            => await _spaceService.CreateSpaceMemberAsync(spaceId, createSpaceMemberModel);
+
+        [HttpPatch("{spaceId}/members/{spaceMemberId}")]
+        public async Task<SpaceMemberResponse> ModifySpaceMember([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId, [FromBody] ModifySpaceMemberModel modifySpaceMemberModel)
+            => await _spaceService.ModifySpaceMemberAsync(spaceId, spaceMemberId, modifySpaceMemberModel);
+
+        [HttpDelete("{spaceId}/members/{spaceMemberId}")]
+        public async Task<SpaceMemberResponse> DeleteSpaceMember([FromRoute] Guid spaceId, [FromRoute] Guid spaceMemberId)
+            => await _spaceService.DeleteSpaceMemberAsync(spaceId, spaceMemberId);
     }
 }

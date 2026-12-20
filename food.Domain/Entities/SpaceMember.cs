@@ -11,5 +11,6 @@ namespace food.Domain.Entities
         public User User { get; set; }
         public UserRole Role { get; set; } = UserRole.MEMBER;
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+        public DateTimeOffset? DeletedAt { get; set; }
     }
 }

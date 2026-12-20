@@ -11,55 +11,48 @@ namespace food.Api.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthenticator _authenticator;
+        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IAuthenticator authenticator)
+        public AuthController(IAuthenticator authenticator, ILogger<AuthController> logger)
         {
             _authenticator = authenticator;
+            _logger = logger;
         }
 
-        /// <summary>
-        /// 获取注册邮箱验证码
-        /// </summary>
-        /// <param name="email"></param>
-        /// <returns></returns>
         [HttpPost("auth/send_register_verificationCode")]
-        public async Task SendRegisterEmailAsync([FromBody] EmailModel email)
-            => await _authenticator.SendRegisterEmailAsync(email.Email);
+        public async Task SendRegisterEmailAsync([FromBody] EmailModel email, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /auth/send_register_verificationCode email={Email}", email.Email);
+            await _authenticator.SendRegisterEmailAsync(email.Email, ct);
+        }
 
-        /// <summary>
-        /// 注册
-        /// </summary>
-        /// <param name="registerModel"></param>
-        /// <returns></returns>
         [HttpPost("auth/register")]
-        public async Task Register([FromBody] RegisterModel registerModel)
-            => await _authenticator.RegisterAsync(registerModel);
+        public async Task Register([FromBody] RegisterModel registerModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /auth/register email={Email}", registerModel.Email);
+            await _authenticator.RegisterAsync(registerModel, ct);
+        }
 
-        /// <summary>
-        /// 登录-签发Token
-        /// </summary>
-        /// <param name="issueModel"></param>
-        /// <returns></returns>
         [HttpPost("auth/login")]
-        public async Task<UserTokenResponse> Login([FromBody] LoginModel loginModel)
-            => await _authenticator.LoginAsync(loginModel);
+        public async Task<UserTokenResponse> Login([FromBody] LoginModel loginModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /auth/login email={Email}", loginModel.Email);
+            return await _authenticator.LoginAsync(loginModel, ct);
+        }
 
-        /// <summary>
-        /// 刷新token
-        /// </summary>
-        /// <param name="refreshTokenModel"></param>
-        /// <returns></returns>
         [HttpPost("auth/refresh")]
-        public async Task<UserTokenResponse> Refresh([FromBody] RefreshTokenModel refreshTokenModel)
-            => await _authenticator.RefreshLoginAsync(refreshTokenModel);
+        public async Task<UserTokenResponse> Refresh([FromBody] RefreshTokenModel refreshTokenModel, CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP POST /auth/refresh");
+            return await _authenticator.RefreshLoginAsync(refreshTokenModel, ct);
+        }
 
-        /// <summary>
-        /// 登出
-        /// </summary>
-        /// <returns></returns>
         [Authorize]
         [HttpDelete("auth/logout")]
-        public async Task Logout()
-            => await _authenticator.LogoutAsync();
+        public async Task Logout(CancellationToken ct)
+        {
+            _logger.LogInformation("HTTP DELETE /auth/logout");
+            await _authenticator.LogoutAsync(ct);
+        }
     }
 }

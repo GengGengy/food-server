@@ -16,7 +16,16 @@ namespace food.Infrastructure.Database.Configurations
             builder.Property(n => n.TargetId).HasColumnName("target_id");
             builder.Property(n => n.Note).HasColumnName("note");
             builder.Property(n => n.CreatedAt).HasColumnName("created_at");
-            builder.Property(n => n.UpdatedAt).HasColumnName("updated_at");
+
+            builder.HasOne(m => m.Space)
+                .WithMany()
+                .HasForeignKey(m => m.SpaceId)
+                .HasPrincipalKey(s => s.Id);
+
+            builder.HasOne(m => m.Author)
+                .WithMany()
+                .HasForeignKey(m => m.AuthorId)
+                .HasPrincipalKey(u => u.Id);
         }
     }
 }

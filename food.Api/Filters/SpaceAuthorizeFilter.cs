@@ -18,6 +18,7 @@ namespace food.Api.Filters
 
         public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
+            _logger.LogInformation("空间成员权限过滤: path={Path}", context.HttpContext.Request.Path);
             if (context.HttpContext.User.Identity?.IsAuthenticated != true)
             {
                 context.Result = new UnauthorizedResult();
@@ -31,7 +32,7 @@ namespace food.Api.Filters
             var spaceIdStr = context.RouteData.Values["spaceId"]?.ToString();
             if (Guid.TryParse(spaceIdStr, out var spaceId))
             {
-                var isManager = await _userPermissionService.CurrentUserIsInSpaceAsync(jwtPaloy, spaceId);
+                var isManager = await _userPermissionService.CurrentUserIsInSpaceAsync(jwtPaloy, spaceId, context.HttpContext.RequestAborted);
                 if (!isManager)
                     context.Result = new ForbidResult();
             }

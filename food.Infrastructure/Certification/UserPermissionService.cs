@@ -16,24 +16,30 @@ namespace food.Infrastructure.Certification
             _spaceRepository = spaceRepository;
         }
 
-        public async Task<bool> CurrentUserIsAdminAsync(JWTPayload jwtPayload, CancellationToken ct = default)
+        public Task<bool> CurrentUserIsAdminAsync(JWTPayload jwtPayload, CancellationToken ct = default)
         {
-            return jwtPayload.IsAdmin;
+            _logger.LogInformation("权限检查-管理员: userId={UserId}, isAdmin={IsAdmin}", jwtPayload.UserId, jwtPayload.IsAdmin);
+            return Task.FromResult(jwtPayload.IsAdmin);
         }
 
         public async Task<bool> CurrentUserIsSpaceManagerAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default)
         {
             var currentUserId = jwtPayload.UserId;
-            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId);
-            return currentSpaceRole == Domain.Enum.UserRole.OWNER;
+            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
+            var result = currentSpaceRole == Domain.Enum.UserRole.OWNER;
+            _logger.LogInformation("权限检查-空间管理: userId={UserId}, spaceId={SpaceId}, role={Role}, result={Result}",
+                currentUserId, spaceId, currentSpaceRole, result);
+            return result;
         }
 
         public async Task<bool> CurrentUserIsInSpaceAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default)
         {
             var currentUserId = jwtPayload.UserId;
-            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId);
-            return currentSpaceRole != Domain.Enum.UserRole.UnKnown;
-
+            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
+            var result = currentSpaceRole != Domain.Enum.UserRole.UnKnown;
+            _logger.LogInformation("权限检查-空间成员: userId={UserId}, spaceId={SpaceId}, role={Role}, result={Result}",
+                currentUserId, spaceId, currentSpaceRole, result);
+            return result;
         }
     }
 }

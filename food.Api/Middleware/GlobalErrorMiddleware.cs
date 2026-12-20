@@ -9,6 +9,7 @@ namespace food.Api.Middleware
         public async Task InvokeAsync(HttpContext httpContext)
         {
             var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+            logger.LogInformation("请求开始: {Method} {Path} traceId={TraceId}", httpContext.Request.Method, httpContext.Request.Path, traceId);
             try
             {
                 await next(httpContext);

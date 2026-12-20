@@ -11,7 +11,9 @@ namespace food.Application.Infrastructure.Repository
 
         Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,
              bool? isAdmin = null, bool? isDelete = null, string search = null, CancellationToken ct = default);
-    
+
+        Task<List<Guid>> GetUserIdsBySearchAsync(string search, CancellationToken ct = default);
+
         Task<User> CreateUserAsync(string email, string password, string dispalyName, bool isAdmin = false, CancellationToken ct = default);
 
         Task<User> ModifyUserAsync(Guid userId, ModifyUserModel model, CancellationToken ct = default);

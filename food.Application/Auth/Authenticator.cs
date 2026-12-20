@@ -10,6 +10,7 @@ using food.Domain.Constants;
 using food.Domain.Exceptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace food.Application.Auth
 {
@@ -47,12 +48,16 @@ namespace food.Application.Auth
 
             var existVerificationCode = await _verificationCodeStore.GetAsync(registerModel.Email, ct);
             if (existVerificationCode is null || !registerModel.VerificationCode.Equals(existVerificationCode))
+            {
+                _logger.LogWarning("Register failed: 验证码错误 email={Email}", registerModel.Email);
                 throw new KnowException("请输入正确的验证码");
+            }
 
             var createUser = await _userRepository.CreateUserAsync(
                 registerModel.Email,
-                registerModel.Password.ToHash_SHA256(),
-                registerModel.DisplayName);
+                registerModel.Password.ToHash_SHA256(registerModel.Email.ToLowerInvariant()),
+                registerModel.DisplayName,
+                ct: ct);
             if (createUser.Id == default)
                 throw new KnowException("注册用户失败");
 
@@ -64,13 +69,20 @@ namespace food.Application.Auth
         {
             _logger.LogInformation("Login start, email={Email}", loginModel.Email);
 
-            var user = await _userRepository.GetUserByEmail(loginModel.Email)
+            var user = await _userRepository.GetUserByEmail(loginModel.Email, ct)
                 ?? throw new KnowException("该邮箱还未注册");
 
-            if (!loginModel.Password.ToHash_SHA256().Equals(user.PasswordHash))
-                throw new KnowException("输入的密码错误");
+            if(user.DeletedAt is not null)
+                throw new KnowException("该账户已经被禁用，无法登录");
 
-            var tokenModel = await _jwtIssuer.IssueAsync(user.Id, user.EmailLower, user.IsAdmin);
+            if (!loginModel.Password.ToHash_SHA256(loginModel.Email.ToLowerInvariant()).Equals(user.PasswordHash))
+            {
+                _logger.LogWarning("Login failed: 密码错误 email={Email}", loginModel.Email);
+                throw new KnowException("输入的密码错误");
+            }
+
+            var tokenModel = await _jwtIssuer.IssueAsync(user.Id, user.EmailLower, user.IsAdmin, ct);
+            _logger.LogInformation("Login success, userId={UserId}", user.Id);
 
             return new UserTokenResponse
             {
@@ -82,13 +94,19 @@ namespace food.Application.Auth
 
         public async Task<UserTokenResponse> RefreshLoginAsync(RefreshTokenModel refreshTokenModel, CancellationToken ct = default)
         {
+            _logger.LogInformation("RefreshLogin start");
             var jwtPayload = _currentUser.CurrentAllowExpired();
-            var user = await _userRepository.GetUserById(jwtPayload.UserId);
+            if (jwtPayload.UserId == default)
+            {
+                _logger.LogWarning("RefreshLogin rejected: 无效的登录信息");
+                throw new KnowException(HttpStatusCode.Forbidden, "无效的登录信息");
+            }
+
+            var user = await _userRepository.GetUserById(jwtPayload.UserId, ct);
             var tokenModel = await _jwtIssuer.RefreshAsync(
-                jwtPayload.UserId, refreshTokenModel.RefreshToken, jwtPayload.SessionId);
+                jwtPayload.UserId, refreshTokenModel.RefreshToken, jwtPayload.SessionId, ct);
 
             _logger.LogInformation("RefreshLogin success, userId={UserId}", jwtPayload.UserId);
-
             return new UserTokenResponse
             {
                 AccessToken = tokenModel.AccessToken,
@@ -100,7 +118,8 @@ namespace food.Application.Auth
         public async Task LogoutAsync(CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
-            await _jwtIssuer.RevokeAsync(jwtPayload.UserId);
+            _logger.LogInformation("Logout start, userId={UserId}", jwtPayload.UserId);
+            await _jwtIssuer.RevokeAsync(jwtPayload.UserId, ct);
             _logger.LogInformation("Logout success, userId={UserId}", jwtPayload.UserId);
         }
 
@@ -123,17 +142,26 @@ namespace food.Application.Auth
                 }
             }
 
-            if (await _userRepository.GetUserByEmail(email) is not null)
+            if (await _userRepository.GetUserByEmail(email, ct) is not null)
                 throw new KnowException("当前邮箱已经被注册，请返回登录或更换邮箱");
 
             var verificationCode = 6.RandomNumString();
             await _verificationCodeStore.SetAsync(email, verificationCode, TimeSpan.FromMinutes(expireMinutes), ct);
 
-            var emailTitle = MailMessageTemplate.GetRegisterEmailTitle();
-            var emailContent = MailMessageTemplate.GetRegisterEmailContent(verificationCode, expireMinutes);
-
-            await _mailProvide.SendByYeahAsync(email, emailTitle, emailContent);
-            _logger.LogInformation("SendRegisterEmail success, email={Email}", email);
+            try
+            {
+                var emailTitle = MailMessageTemplate.GetRegisterEmailTitle();
+                var emailContent = MailMessageTemplate.GetRegisterEmailContent(verificationCode, expireMinutes);
+                await _mailProvide.SendByYeahAsync(email, emailTitle, emailContent, ct);
+                _logger.LogInformation("SendRegisterEmail success, email={Email}", email);
+            }
+            catch
+            {
+                // 发信失败时清理验证码，避免用户拿到无效码且被频控挡住重发
+                await _verificationCodeStore.RemoveAsync(email, ct);
+                _logger.LogWarning("SendRegisterEmail failed, 已清理验证码, email={Email}", email);
+                throw;
+            }
         }
     }
 }

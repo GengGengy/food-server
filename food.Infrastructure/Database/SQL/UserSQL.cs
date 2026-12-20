@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace food.Infrastructure.Database.SQL
+﻿namespace food.Infrastructure.Database.SQL
 {
     public static class UserSQL
     {

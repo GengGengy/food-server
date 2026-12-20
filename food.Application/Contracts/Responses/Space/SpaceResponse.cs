@@ -38,9 +38,6 @@ namespace food.Application.Contracts.Responses.Space
         [JsonPropertyName("createdAt")]
         public DateTimeOffset CreatedAt { get; set; }
 
-        [JsonPropertyName("updateAt")]
-        public DateTimeOffset UpdateAt { get; set; }
-
         [JsonPropertyName("deletedAt")]
         public DateTimeOffset? DeletedAt { get; set; }
     }
