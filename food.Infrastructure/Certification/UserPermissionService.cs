@@ -8,12 +8,12 @@ namespace food.Infrastructure.Certification
     public class UserPermissionService : IUserPermissionService
     {
         private readonly ILogger<UserPermissionService> _logger;
-        private readonly ISpaceRepository _spaceRepository;
+        private readonly ISpaceMemberRepository _spaceMemberRepository;
 
-        public UserPermissionService(ILogger<UserPermissionService> logger, ISpaceRepository spaceRepository)
+        public UserPermissionService(ILogger<UserPermissionService> logger, ISpaceMemberRepository spaceMemberRepository)
         {
             _logger = logger;
-            _spaceRepository = spaceRepository;
+            _spaceMemberRepository = spaceMemberRepository;
         }
 
         public Task<bool> CurrentUserIsAdminAsync(JWTPayload jwtPayload, CancellationToken ct = default)
@@ -25,7 +25,7 @@ namespace food.Infrastructure.Certification
         public async Task<bool> CurrentUserIsSpaceManagerAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default)
         {
             var currentUserId = jwtPayload.UserId;
-            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
+            var currentSpaceRole = await _spaceMemberRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
             var result = currentSpaceRole == Domain.Enum.UserRole.OWNER;
             _logger.LogInformation("权限检查-空间管理: userId={UserId}, spaceId={SpaceId}, role={Role}, result={Result}",
                 currentUserId, spaceId, currentSpaceRole, result);
@@ -35,7 +35,7 @@ namespace food.Infrastructure.Certification
         public async Task<bool> CurrentUserIsInSpaceAsync(JWTPayload jwtPayload, Guid spaceId, CancellationToken ct = default)
         {
             var currentUserId = jwtPayload.UserId;
-            var currentSpaceRole = await _spaceRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
+            var currentSpaceRole = await _spaceMemberRepository.GetSpaceMemberRoleBySpaceIdAndUserId(spaceId, currentUserId, ct);
             var result = currentSpaceRole != Domain.Enum.UserRole.UnKnown;
             _logger.LogInformation("权限检查-空间成员: userId={UserId}, spaceId={SpaceId}, role={Role}, result={Result}",
                 currentUserId, spaceId, currentSpaceRole, result);

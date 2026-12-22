@@ -22,12 +22,14 @@ namespace food.Application.Spaces
         private readonly ILogger<SpaceService> _logger;
         private readonly ISpaceRepository _spaceRepository;
         private readonly ICurrentUser _currentUser;
+        private readonly ISpaceMemberRepository _spaceMemberRepository;
 
-        public SpaceService(ILogger<SpaceService> logger, ISpaceRepository spaceRepository, ICurrentUser currentUser)
+        public SpaceService(ILogger<SpaceService> logger, ISpaceRepository spaceRepository, ICurrentUser currentUser, ISpaceMemberRepository spaceMemberRepository)
         {
             _logger = logger;
             _spaceRepository = spaceRepository;
             _currentUser = currentUser;
+            _spaceMemberRepository = spaceMemberRepository;
         }
 
         private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
@@ -185,14 +187,14 @@ namespace food.Application.Spaces
             var currentUserId = _currentUser.Current().UserId;
             _logger.LogInformation("GetSpaceMemberByPageAsync start: spaceId={SpaceId}, userId={UserId}, pageSize={PageSize}, search={Search}",
                 spaceId, currentUserId, pageSize, search);
-            var resultList = await _spaceRepository.GetSpaceMemberListByLastIdAsync(pageSize, spaceId, search ?? string.Empty, createTime, id, false, ct);
+            var resultList = await _spaceMemberRepository.GetSpaceMemberListByLastIdAsync(pageSize, spaceId, search ?? string.Empty, createTime, id, false, ct);
             var lastMember = resultList.LastOrDefault();
             _logger.LogInformation("GetSpaceMemberByPageAsync success: spaceId={SpaceId}, count={Count}", spaceId, resultList.Count);
 
             var targetIds = resultList.Select(m => m.UserId).Distinct().ToList();
             var spaceMemberNotes = targetIds.Count == 0
                 ? new List<SpaceMemberNote>()
-                : await _spaceRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId, ct, targetIds);
+                : await _spaceMemberRepository.GetSpaceMemberNoteBySpaceAndUserIdAsync(spaceId, currentUserId, ct, targetIds);
 
             return new CursorTimeIdPageResponse<SpaceMemberResponse>(
                 resultList.Select(s => s.ToResponse(spaceMemberNotes)), lastMember?.CreatedAt, lastMember?.Id);
@@ -204,8 +206,8 @@ namespace food.Application.Spaces
             _logger.LogInformation("CreateSpaceMember start: spaceId={SpaceId}, targetUserId={TargetUserId}, operatorId={OperatorId}",
                 spaceId, createSpaceMemberModel.UserId, currentUserId);
 
-            var spaceMember = await _spaceRepository.AddSpaceMemberAsync(spaceId, createSpaceMemberModel.UserId, UserRole.MEMBER, ct);
-            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var spaceMember = await _spaceMemberRepository.AddSpaceMemberAsync(spaceId, createSpaceMemberModel.UserId, UserRole.MEMBER, ct);
+            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
 
             _logger.LogInformation("CreateSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, spaceMember.Id);
             return spaceMember.ToResponse(note);
@@ -217,8 +219,8 @@ namespace food.Application.Spaces
             _logger.LogInformation("ModifySpaceMemberNote start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
                 spaceId, memberId, currentUserId);
 
-            var spaceMember = await _spaceRepository.ModifySpaceMemberNoteAsync(spaceId, memberId, currentUserId, modifySpaceMemberNoteModel.Note, ct);
-            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberNoteAsync(spaceId, memberId, currentUserId, modifySpaceMemberNoteModel.Note, ct);
+            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
 
             _logger.LogInformation("ModifySpaceMemberNote success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
             return spaceMember.ToResponse(note);
@@ -233,8 +235,8 @@ namespace food.Application.Spaces
             _logger.LogInformation("ModifySpaceMemberPermission start: spaceId={SpaceId}, memberId={MemberId}, canManage={CanManage}, operatorId={OperatorId}",
                 spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, currentUserId);
 
-            var spaceMember = await _spaceRepository.ModifySpaceMemberPermissionAsync(spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, ct);
-            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberPermissionAsync(spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, ct);
+            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
 
             _logger.LogInformation("ModifySpaceMemberPermission success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
             return spaceMember.ToResponse(note);
@@ -246,8 +248,8 @@ namespace food.Application.Spaces
             _logger.LogInformation("DeleteSpaceMember start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
                 spaceId, memberId, currentUserId);
 
-            var spaceMember = await _spaceRepository.DeleteSpaceMemberAsync(spaceId, memberId, ct);
-            var note = await _spaceRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var spaceMember = await _spaceMemberRepository.DeleteSpaceMemberAsync(spaceId, memberId, ct);
+            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
 
             _logger.LogInformation("DeleteSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
             return spaceMember.ToResponse(note);

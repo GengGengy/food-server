@@ -22,4 +22,3 @@ namespace food.Infrastructure.Database.Configurations
         }
     }
 }
-}

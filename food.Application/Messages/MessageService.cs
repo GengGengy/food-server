@@ -24,10 +24,11 @@ namespace food.Application.Messages
         private readonly ISpaceRepository _spaceRepository;
         private readonly IMessageUnreadCountStore _unreadCountStore;
         private readonly IMailProvide _mailProvide;
+        private readonly ISpaceMemberRepository _spaceMemberRepository;
 
         public MessageService(ILogger<MessageService> logger, IMessageRepository messageRepository,
             ICurrentUser currentUser, IUserRepository userRepository, ISpaceRepository spaceRepository,
-            IMessageUnreadCountStore unreadCountStore, IMailProvide mailProvide)
+            IMessageUnreadCountStore unreadCountStore, IMailProvide mailProvide, ISpaceMemberRepository spaceMemberRepository)
         {
             _logger = logger;
             _messageRepository = messageRepository;
@@ -36,6 +37,7 @@ namespace food.Application.Messages
             _spaceRepository = spaceRepository;
             _unreadCountStore = unreadCountStore;
             _mailProvide = mailProvide;
+            _spaceMemberRepository = spaceMemberRepository;
         }
 
         private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
@@ -133,7 +135,7 @@ namespace food.Application.Messages
             }
             else if (spaceIds.Count > 0)
             {
-                recipients = await _spaceRepository.GetAllUserIdBySpaceIdSync(spaceIds, ct);
+                recipients = await _spaceMemberRepository.GetAllUserIdBySpaceIdSync(spaceIds, ct);
             }
             else
             {
