@@ -16,10 +16,10 @@ namespace food.Infrastructure.Database.Repository
     public sealed class SpaceMemberRepository : ISpaceMemberRepository
     {
         private readonly AppDbContext _db;
-        private readonly ILogger<SpaceRepository> _logger;
+        private readonly ILogger<SpaceMemberRepository> _logger;
         private readonly IUserRepository _userRepository;
 
-        public SpaceMemberRepository(AppDbContext db, ILogger<SpaceRepository> logger, IUserRepository userRepository)
+        public SpaceMemberRepository(AppDbContext db, ILogger<SpaceMemberRepository> logger, IUserRepository userRepository)
         {
             _db = db;
             _logger = logger;

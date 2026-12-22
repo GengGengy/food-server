@@ -157,7 +157,7 @@ namespace food.Application.Messages
 
             foreach (var batch in recipientEmailList.Chunk(50)) 
             {
-                _mailProvide.SendByYeahAsync(batch, title, body, ct);
+                await _mailProvide.SendByYeahAsync(batch, title, body, ct);
             }
 
             _logger.LogInformation("SendMessageBatchAsync success: adminId={AdminId}, recipientCount={Count}", currentUserId, messageList.Count);

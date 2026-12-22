@@ -22,6 +22,7 @@ namespace food.Infrastructure
             services.AddScoped<IMessageUnreadCountStore, RedisVerificationCodeStore>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<ISpaceRepository, SpaceRepository>();
+            services.AddScoped<ISpaceMemberRepository, SpaceMemberRepository>();
             services.AddScoped<IMessageRepository, MessageRepository>();
             services.AddScoped<IUserPermissionService, UserPermissionService>();
 

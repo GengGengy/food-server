@@ -11,7 +11,7 @@ namespace food.Domain.Entities
         public Guid SpaceId { get; set; }
         public string Name { get; set; } = string.Empty;
         public IngredientKind Kind { get; set; }
-        public Guid UnitId { get; set; }
+        public Guid? UnitId { get; set; }
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
         public DateTimeOffset? DeletedAt { get; set; }
     }

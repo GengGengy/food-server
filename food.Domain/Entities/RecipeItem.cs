@@ -11,7 +11,7 @@ namespace food.Domain.Entities
         public Guid RecipeId { get; set; }
         public Guid ItemId { get; set; }
         public decimal Quantity { get; set; }
-        public Guid UnitId { get; set; }
+        public Guid? UnitId { get; set; }
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
         public DateTimeOffset? DeletedAt { get; set; }
     }

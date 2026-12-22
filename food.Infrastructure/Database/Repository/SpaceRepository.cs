@@ -74,7 +74,7 @@ namespace food.Infrastructure.Database.Repository
             // 拆分查询：避免 SpaceMembers 一对多 JOIN 放大主表行数，保证 Take(pageSize) 作用于空间表本身
             var spaceList = await query
                 .Include(s => s.Creator)
-                .Include(s => s.SpaceMembers)
+                .Include(s => s.SpaceMembers.Where(m => m.DeletedAt == null))
                     .ThenInclude(m => m.User)
                 .AsSplitQuery()
                 .AsNoTrackingWithIdentityResolution()
@@ -131,7 +131,7 @@ namespace food.Infrastructure.Database.Repository
             _logger.LogInformation("GetSpaceByIdAsync start: spaceId={SpaceId}", spaceId);
             var space = await _db.Spaces
                 .Include(s => s.Creator)
-                .Include(s => s.SpaceMembers)
+                .Include(s => s.SpaceMembers.Where(m => m.DeletedAt == null))
                     .ThenInclude(m => m.User)
                 .AsSplitQuery()
                 .AsNoTrackingWithIdentityResolution()
