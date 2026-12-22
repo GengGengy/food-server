@@ -152,7 +152,7 @@ namespace food.Application.Auth
             {
                 var emailTitle = MailMessageTemplate.GetRegisterEmailTitle();
                 var emailContent = MailMessageTemplate.GetRegisterEmailContent(verificationCode, expireMinutes);
-                await _mailProvide.SendByYeahAsync(email, emailTitle, emailContent, ct);
+                await _mailProvide.SendByYeahAsync(email, emailTitle, emailContent, null, ct);
                 _logger.LogInformation("SendRegisterEmail success, email={Email}", email);
             }
             catch

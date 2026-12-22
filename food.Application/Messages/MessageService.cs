@@ -7,6 +7,7 @@ using food.Application.Infrastructure;
 using food.Application.Infrastructure.Cache;
 using food.Application.Infrastructure.Mail;
 using food.Application.Infrastructure.Repository;
+using food.Domain.Entities;
 using food.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using System.Net;
@@ -16,6 +17,7 @@ namespace food.Application.Messages
     public sealed class MessageService : IMessageService
     {
         private const int DefaultPageSize = 20;
+        private const int MaxLinkExpireMinutes = 43200; // 30 天
 
         private readonly ILogger<MessageService> _logger;
         private readonly IMessageRepository _messageRepository;
@@ -25,10 +27,12 @@ namespace food.Application.Messages
         private readonly IMessageUnreadCountStore _unreadCountStore;
         private readonly IMailProvide _mailProvide;
         private readonly ISpaceMemberRepository _spaceMemberRepository;
+        private readonly ILinkExpiryService _linkExpiryService;
 
         public MessageService(ILogger<MessageService> logger, IMessageRepository messageRepository,
             ICurrentUser currentUser, IUserRepository userRepository, ISpaceRepository spaceRepository,
-            IMessageUnreadCountStore unreadCountStore, IMailProvide mailProvide, ISpaceMemberRepository spaceMemberRepository)
+            IMessageUnreadCountStore unreadCountStore, IMailProvide mailProvide, ISpaceMemberRepository spaceMemberRepository,
+            ILinkExpiryService linkExpiryService)
         {
             _logger = logger;
             _messageRepository = messageRepository;
@@ -38,6 +42,7 @@ namespace food.Application.Messages
             _unreadCountStore = unreadCountStore;
             _mailProvide = mailProvide;
             _spaceMemberRepository = spaceMemberRepository;
+            _linkExpiryService = linkExpiryService;
         }
 
         private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
@@ -70,7 +75,8 @@ namespace food.Application.Messages
             _logger.LogInformation("GetCurrentUserMessageByPageAsync success: userId={UserId}, count={Count}", currentUserId, allMessage.Count);
 
             var lastMessage = allMessage.LastOrDefault();
-            return new CursorTimeIdPageResponse<MessageResponse>(allMessage.Select(s => s.ToResponse()), lastMessage?.CreatedAt, lastMessage?.Id);
+            var items = await ToResponsesAsync(allMessage, ct);
+            return new CursorTimeIdPageResponse<MessageResponse>(items, lastMessage?.CreatedAt, lastMessage?.Id);
         }
 
         public async Task<int> GetUnReadMessageCountAsync(CancellationToken ct = default)
@@ -112,6 +118,15 @@ namespace food.Application.Messages
             if (link.Length > 500)
                 throw new KnowException(HttpStatusCode.BadRequest, "跳转链接最多500字");
 
+            var linkExpireMinutes = sendMessageModel.LinkExpireMinutes;
+            if (link.Length > 0)
+            {
+                if (linkExpireMinutes is null)
+                    throw new KnowException(HttpStatusCode.BadRequest, "包含跳转链接时必须指定链接有效期");
+                if (linkExpireMinutes < 1 || linkExpireMinutes > MaxLinkExpireMinutes)
+                    throw new KnowException(HttpStatusCode.BadRequest, "链接有效期需在 1 分钟至 30 天之间");
+            }
+
             var spaceIds = (sendMessageModel.SpaceIds ?? Enumerable.Empty<Guid>())
                 .Where(id => id != Guid.Empty).Distinct().ToList();
             var userIds = (sendMessageModel.UserIds ?? Enumerable.Empty<Guid>())
@@ -148,21 +163,112 @@ namespace food.Application.Messages
             if (recipients.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "所选范围内没有可接收消息的用户");
 
-            var messageList = await _messageRepository.AddMessageAsync(currentUserId, recipients, title, body, link, ct);
-            
-            // 每位收件人新增 1 条未读消息：同步增加已缓存用户的未读数
-            await _unreadCountStore.IncreaseUnreadCountManyAsync(recipients, 1, ct);
+            if (link.Length > 0)
+                await RegisterMessageLinkExpiryAsync(link, linkExpireMinutes!.Value, ct);
 
-            var recipientEmailList = await _userRepository.GetAllAllowSendEmailByUserIdsAsync(recipients, ct);
+            var messageList = await CreateMessagesAsync(currentUserId, recipients, title, body, link, ct);
 
-            foreach (var batch in recipientEmailList.Chunk(50)) 
-            {
-                await _mailProvide.SendByYeahAsync(batch, title, body, ct);
-            }
+            await SendMessageEmailsAsync(recipients, title, body, link, ct);
 
             _logger.LogInformation("SendMessageBatchAsync success: adminId={AdminId}, recipientCount={Count}", currentUserId, messageList.Count);
             
-            return messageList.Select(s => s.ToResponse()).ToList();
+            return await ToResponsesAsync(messageList, ct);
+        }
+
+        public async Task<List<MessageResponse>> SendSystemMessageAsync(Guid createdBy, IEnumerable<Guid> userIds, string title, string body,
+            string link, CancellationToken ct = default)
+        {
+            var recipients = (userIds ?? Enumerable.Empty<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
+            if (recipients.Count == 0)
+                throw new KnowException(HttpStatusCode.BadRequest, "没有可接收消息的用户");
+
+            _logger.LogInformation("SendSystemMessageAsync start: createdBy={CreatedBy}, recipientCount={Count}, title={Title}",
+                createdBy, recipients.Count, title);
+            var messageList = await CreateMessagesAsync(createdBy, recipients, title, body, link, ct);
+
+            // 站内信与邮件同步发送：邮件正文附带可点击的绝对跳转链接
+            await SendMessageEmailsAsync(recipients, title, body, link, ct);
+
+            _logger.LogInformation("SendSystemMessageAsync success: createdBy={CreatedBy}, recipientCount={Count}", createdBy, messageList.Count);
+            return await ToResponsesAsync(messageList, ct);
+        }
+
+        private async Task RegisterMessageLinkExpiryAsync(string link, int expireMinutes, CancellationToken ct)
+        {
+            try
+            {
+                await _linkExpiryService.SetAsync(
+                    LinkExpiryScopes.MessageLink,
+                    link,
+                    TimeSpan.FromMinutes(expireMinutes),
+                    ct);
+            }
+            catch (KnowException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "RegisterMessageLinkExpiryAsync failed: link={Link}, expireMinutes={ExpireMinutes}", link, expireMinutes);
+                throw new KnowException(HttpStatusCode.InternalServerError, "保存链接有效期失败，请稍后重试");
+            }
+        }
+
+        private async Task<List<MessageResponse>> ToResponsesAsync(IReadOnlyCollection<Message> messages, CancellationToken ct)
+        {
+            if (messages.Count == 0)
+                return new List<MessageResponse>();
+
+            var linkStates = new Dictionary<string, ExpiringLinkState?>(StringComparer.Ordinal);
+            var result = new List<MessageResponse>(messages.Count);
+            foreach (var message in messages)
+            {
+                var response = message.ToResponse();
+                var link = (message.Link ?? string.Empty).Trim();
+                if (link.Length > 0)
+                {
+                    if (!linkStates.TryGetValue(link, out var state))
+                    {
+                        try
+                        {
+                            state = await _linkExpiryService.GetStateAsync(LinkExpiryScopes.MessageLink, link, ct);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "读取消息链接有效期失败: link={Link}", link);
+                            state = null;
+                        }
+                        linkStates[link] = state;
+                    }
+
+                    if (state is not null)
+                    {
+                        response.LinkExpiresAt = state.ExpiresAt;
+                        response.LinkExpired = state.IsExpired;
+                    }
+                }
+                result.Add(response);
+            }
+            return result;
+        }
+
+        private async Task SendMessageEmailsAsync(IEnumerable<Guid> recipients, string title, string body, string link, CancellationToken ct)
+        {
+            var recipientEmailList = await _userRepository.GetAllAllowSendEmailByUserIdsAsync(recipients, ct);
+            foreach (var batch in recipientEmailList.Chunk(50))
+            {
+                await _mailProvide.SendByYeahAsync(batch, title, body, link, ct);
+            }
+        }
+
+        private async Task<List<Message>> CreateMessagesAsync(Guid createdBy, IEnumerable<Guid> recipients,
+            string title, string body, string link, CancellationToken ct)
+        {
+            var recipientList = recipients.Where(id => id != Guid.Empty).Distinct().ToList();
+            var messageList = await _messageRepository.AddMessageAsync(createdBy, recipientList, title, body, link ?? string.Empty, ct);
+            // 每位收件人新增 1 条未读消息：同步增加已缓存用户的未读数
+            await _unreadCountStore.IncreaseUnreadCountManyAsync(recipientList, 1, ct);
+            return messageList;
         }
 
         public async Task<List<MessageResponse>> ReadMessageBatchByIdAsync(ReadMessageByIdModel readMessageByIdModel, CancellationToken ct = default)
@@ -188,7 +294,7 @@ namespace food.Application.Messages
             }
 
             _logger.LogInformation("ReadMessageBatchByIdAsync success: userId={UserId}, updated={Updated}", currentUserId, messageList.Count);
-            return messageList.Select(s => s.ToResponse()).ToList();
+            return await ToResponsesAsync(messageList, ct);
         }
 
         public async Task<List<MessageResponse>> ReadMessageBatchByCurrentUserIdAsync(CancellationToken ct = default)
@@ -201,7 +307,7 @@ namespace food.Application.Messages
             await _unreadCountStore.SetUnreadCountAsync(currentUserId, 0, ct);
 
             _logger.LogInformation("ReadMessageBatchByCurrentUserIdAsync success: userId={UserId}, updated={Updated}", currentUserId, messageList.Count);
-            return messageList.Select(s => s.ToResponse()).ToList();
+            return await ToResponsesAsync(messageList, ct);
         }
     }
 }

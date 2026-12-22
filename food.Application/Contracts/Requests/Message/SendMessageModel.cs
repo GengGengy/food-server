@@ -29,5 +29,9 @@ namespace food.Application.Contracts.Requests.Message
         [JsonPropertyName("link")]
         [MaxLength(500, ErrorMessage = "跳转链接最多500字")]
         public string Link { get; set; } = string.Empty;
+
+        /// <summary>跳转链接有效期（分钟）；包含链接时必填，1 分钟至 30 天</summary>
+        [JsonPropertyName("linkExpireMinutes")]
+        public int? LinkExpireMinutes { get; set; }
     }
 }

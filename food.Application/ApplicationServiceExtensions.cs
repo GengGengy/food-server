@@ -1,5 +1,6 @@
 using food.Application.Auth;
 using food.Application.Infrastructure.Repository;
+using food.Application.Invitations;
 using food.Application.Messages;
 using food.Application.Spaces;
 using food.Application.Users;
@@ -17,6 +18,7 @@ namespace food.Application
             services.AddScoped<IAuthenticator, Authenticator>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<ISpaceService, SpaceService>();
+            services.AddScoped<IInvitationService, InvitationService>();
             services.AddScoped<IMessageService, MessageService>();
             return services;
         }

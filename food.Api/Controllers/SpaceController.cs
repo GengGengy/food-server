@@ -89,13 +89,7 @@ namespace food.Api.Controllers
             return await _spaceService.GetSpaceMemberByPageAsync(pageSize, spaceId, search, cursor, ct);
         }
 
-        [HttpPost("{spaceId}/members")]
-        [SpaceManagerAuthorize]
-        public async Task<SpaceMemberResponse> CreateSpaceMember([FromRoute] Guid spaceId, [FromBody] CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct)
-        {
-            _logger.LogInformation("HTTP POST /api/spaces/{SpaceId}/members userId={UserId}", spaceId, createSpaceMemberModel.UserId);
-            return await _spaceService.CreateSpaceMemberAsync(spaceId, createSpaceMemberModel, ct);
-        }
+        // 添加成员改为邀请流程：POST /api/spaces/{spaceId}/invitations（仅空间管理者）
 
         [HttpPatch("{spaceId}/members/{spaceMemberId}/note")]
         [SpaceAuthorize]

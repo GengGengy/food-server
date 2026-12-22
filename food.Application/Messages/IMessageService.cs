@@ -18,6 +18,12 @@ namespace food.Application.Messages
 
         Task<List<MessageResponse>> SendMessageBatchAsync(SendMessageModel sendMessageModel, CancellationToken ct = default);
 
+        /// <summary>
+        /// 发送系统通知类消息（不校验管理员权限、不发邮件），用于邀请、成员变更等内部通知。
+        /// </summary>
+        Task<List<MessageResponse>> SendSystemMessageAsync(Guid createdBy, IEnumerable<Guid> userIds, string title, string body,
+            string link, CancellationToken ct = default);
+
         Task<List<MessageResponse>> ReadMessageBatchByIdAsync(ReadMessageByIdModel readMessageByIdModel, CancellationToken ct = default);
 
         Task<List<MessageResponse>> ReadMessageBatchByCurrentUserIdAsync(CancellationToken ct = default);

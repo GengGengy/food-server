@@ -21,6 +21,12 @@ namespace food.Application.Contracts.Responses.Message
         public string Body { get; set; } = string.Empty;
         [JsonPropertyName("link")]
         public string Link { get; set; } = string.Empty;
+        /// <summary>链接过期时间；无链接或未设置有效期时为空</summary>
+        [JsonPropertyName("linkExpiresAt")]
+        public DateTimeOffset? LinkExpiresAt { get; set; }
+        /// <summary>链接是否已过期（仅对有有效期的链接判定）</summary>
+        [JsonPropertyName("linkExpired")]
+        public bool LinkExpired { get; set; }
         [JsonPropertyName("createdAt")]
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
         [JsonPropertyName("readAt")]

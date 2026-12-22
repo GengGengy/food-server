@@ -5,6 +5,7 @@ using food.Application.Expand;
 using food.Application.Helper;
 using food.Application.Infrastructure;
 using food.Application.Infrastructure.Repository;
+using food.Application.Messages;
 using food.Domain.Entities;
 using food.Domain.Enum;
 using food.Domain.Exceptions;
@@ -23,13 +24,16 @@ namespace food.Application.Spaces
         private readonly ISpaceRepository _spaceRepository;
         private readonly ICurrentUser _currentUser;
         private readonly ISpaceMemberRepository _spaceMemberRepository;
+        private readonly IMessageService _messageService;
 
-        public SpaceService(ILogger<SpaceService> logger, ISpaceRepository spaceRepository, ICurrentUser currentUser, ISpaceMemberRepository spaceMemberRepository)
+        public SpaceService(ILogger<SpaceService> logger, ISpaceRepository spaceRepository, ICurrentUser currentUser,
+            ISpaceMemberRepository spaceMemberRepository, IMessageService messageService)
         {
             _logger = logger;
             _spaceRepository = spaceRepository;
             _currentUser = currentUser;
             _spaceMemberRepository = spaceMemberRepository;
+            _messageService = messageService;
         }
 
         private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
@@ -200,19 +204,6 @@ namespace food.Application.Spaces
                 resultList.Select(s => s.ToResponse(spaceMemberNotes)), lastMember?.CreatedAt, lastMember?.Id);
         }
 
-        public async Task<SpaceMemberResponse> CreateSpaceMemberAsync(Guid spaceId, CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct = default)
-        {
-            var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("CreateSpaceMember start: spaceId={SpaceId}, targetUserId={TargetUserId}, operatorId={OperatorId}",
-                spaceId, createSpaceMemberModel.UserId, currentUserId);
-
-            var spaceMember = await _spaceMemberRepository.AddSpaceMemberAsync(spaceId, createSpaceMemberModel.UserId, UserRole.MEMBER, ct);
-            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
-
-            _logger.LogInformation("CreateSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, spaceMember.Id);
-            return spaceMember.ToResponse(note);
-        }
-
         public async Task<SpaceMemberResponse> ModifySpaceMemberNoteAsync(Guid spaceId, Guid memberId, ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
@@ -248,8 +239,22 @@ namespace food.Application.Spaces
             _logger.LogInformation("DeleteSpaceMember start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
                 spaceId, memberId, currentUserId);
 
+            var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct);
             var spaceMember = await _spaceMemberRepository.DeleteSpaceMemberAsync(spaceId, memberId, ct);
             var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+
+            // 通知被移除的成员（发送失败不影响移除结果）
+            try
+            {
+                var spaceName = space?.Name ?? "空间";
+                var title = $"已被移出空间「{spaceName}」";
+                var body = $"你已被管理员移出空间「{spaceName}」，将无法继续访问该空间内容。";
+                await _messageService.SendSystemMessageAsync(currentUserId, new[] { spaceMember.UserId }, title, body, "/spaces", ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "DeleteSpaceMember notice failed: spaceId={SpaceId}, removedUserId={UserId}", spaceId, spaceMember.UserId);
+            }
 
             _logger.LogInformation("DeleteSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
             return spaceMember.ToResponse(note);

@@ -23,8 +23,6 @@ namespace food.Application.Spaces
 
         Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string? search, string? cursor = null, CancellationToken ct = default);
 
-        Task<SpaceMemberResponse> CreateSpaceMemberAsync(Guid spaceId, CreateSpaceMemberModel createSpaceMemberModel, CancellationToken ct = default);
-
         Task<SpaceMemberResponse> ModifySpaceMemberNoteAsync(Guid spaceId, Guid memberId, ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct = default);
 
         Task<SpaceMemberResponse> ModifySpaceMemberPermissionAsync(Guid spaceId, Guid memberId, ModifySpaceMemberPermissionModel modifySpaceMemberPermissionModel, CancellationToken ct = default);

@@ -7,10 +7,14 @@
 
     public interface IMailProvide
     {
-        Task SendByYeahAsync(string mailTo, string mailTitle, string mailContent,
+        /// <param name="link">
+        /// 可选跳转链接：支持站内路径（如 /invitations/xxx）或完整 http(s) 链接，
+        /// 邮件正文会转为绝对地址并渲染为可点击的 HTML 链接。
+        /// </param>
+        Task SendByYeahAsync(string mailTo, string mailTitle, string mailContent, string? link = null,
             CancellationToken cancellationToken = default);
 
-        Task SendByYeahAsync(IEnumerable<string> mailTos, string mailTitle, string mailContent,
+        Task SendByYeahAsync(IEnumerable<string> mailTos, string mailTitle, string mailContent, string? link = null,
             CancellationToken cancellationToken = default);
     }
 }
