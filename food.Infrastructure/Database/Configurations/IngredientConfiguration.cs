@@ -11,7 +11,7 @@ namespace food.Infrastructure.Database.Configurations
     {
         public void Configure(EntityTypeBuilder<Ingredient> builder)
         {
-            builder.ToTable("messages");
+            builder.ToTable("ingredients");
             builder.HasKey(i => i.Id);
             builder.Property(i => i.Id).HasColumnName("id").ValueGeneratedOnAdd();
             builder.Property(i => i.SpaceId).HasColumnName("space_id");
