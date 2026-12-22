@@ -1,0 +1,36 @@
+# 后端 API 容器：加入 food-net，供独立 Nginx 网关通过容器名 food-api 访问
+services:
+  food-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DOTNET_REGISTRY: ${DOTNET_REGISTRY:-mcr.microsoft.com}
+    image: food-api:latest
+    container_name: food-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      # 信任 Nginx 网关传入的 X-Forwarded-Proto=https，后端按 HTTPS 外部协议处理
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    # 不向宿主机/公网发布 HTTP 端口，只在 Docker 内部网络暴露 8080；
+    # 外部访问统一走 Nginx 网关的 HTTPS 443
+    expose:
+      - "8080"
+    extra_hosts:
+      # 同一台服务器上的 PostgreSQL / Redis 通过宿主机网关访问
+      - "host.docker.internal:host-gateway"
+    networks:
+      - food-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+networks:
+  food-net:
+    name: food-net

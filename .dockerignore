@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vs
+.idea
+**/bin
+**/obj
+**/*.user
+**/*.suo
+**/*.log
+.env
+.env.*
+food.Tests
+README.md
