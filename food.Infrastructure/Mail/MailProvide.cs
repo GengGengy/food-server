@@ -47,13 +47,18 @@ namespace food.Infrastructure.Mail
             var port = section["Port"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:Port");
             var useSsl = section["EnableSsl"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:EnableSsl");
 
+            int portValue = 0;
+            bool enableSsl = false;
             try
             {
-                var portValue = int.Parse(port);
-                var enableSsl = bool.Parse(useSsl);
+                portValue = int.Parse(port);
+                enableSsl = bool.Parse(useSsl);
                 var socketOptions = enableSsl
                     ? (portValue == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls)
                     : SecureSocketOptions.None;
+
+                _logger.LogInformation("SendEmail connect: host={Host}, port={Port}, ssl={EnableSsl}, mode={Mode}",
+                    host, portValue, enableSsl, socketOptions);
 
                 var resolvedLink = ResolveLink(link);
                 var plainContent = BuildPlainContent(mailContent, resolvedLink);
@@ -72,17 +77,21 @@ namespace food.Infrastructure.Mail
                 message.Body = bodyBuilder.ToMessageBody();
 
                 using var client = new SmtpClient { Timeout = 30_000 };
+                // 邮件属于已开始的外部副作用，使用独立超时，避免客户端刷新/断开导致 HTTP 请求取消而中断发送
+                using var sendCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var sendToken = sendCts.Token;
 
-                await client.ConnectAsync(host, portValue, socketOptions, cancellationToken);
-                await client.AuthenticateAsync(account, authorizationCode, cancellationToken);
-                await client.SendAsync(new SendRequest(message), cancellationToken);
-                await client.DisconnectAsync(true, cancellationToken);
+                await client.ConnectAsync(host, portValue, socketOptions, sendToken);
+                await client.AuthenticateAsync(account, authorizationCode, sendToken);
+                await client.SendAsync(new SendRequest(message), sendToken);
+                await client.DisconnectAsync(true, sendToken);
 
                 _logger.LogInformation("SendEmail success: toCount={ToCount}", toList.Count);
             }
             catch (Exception e) when (e is not KnowException)
             {
-                _logger.LogError(e, "SendEmail failed: toCount={ToCount}", toList.Count);
+                _logger.LogError(e, "SendEmail failed: host={Host}, port={Port}, ssl={EnableSsl}, toCount={ToCount}",
+                    host, portValue, enableSsl, toList.Count);
                 throw new KnowException(HttpStatusCode.InternalServerError,
                     $"发送邮件失败（收件人数量={toList.Count}）", e);
             }

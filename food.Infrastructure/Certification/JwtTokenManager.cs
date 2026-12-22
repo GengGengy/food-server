@@ -99,15 +99,26 @@ end
         public async Task<TokenModel> RefreshAsync(Guid userId, string refreshToken, Guid sessionId, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：RefreshToken不能为空");
+
             var refreshPayloadResult = await _redis.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
             _logger.LogInformation($"RefreshAsync-refreshPayloadResult：{JsonSerializer.Serialize(refreshPayloadResult)}");
 
             if (refreshPayloadResult.IsNull)
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：不存在已有的登录信息");
             var refreshPayload = JsonSerializer.Deserialize<RefreshPayload>(refreshPayloadResult.ToString());
-            // RefreshToken 为高熵随机串，统一使用无盐 SHA256，登录/校验/轮换三处保持一致
-            if(!sessionId.Equals(refreshPayload.SessionId) || !refreshToken.ToHash_SHA256().Equals(refreshPayload.RefreshTokenHashSHA256))
+            // RefreshToken 为高熵随机串，统一使用无盐 SHA256；兼容历史版本用 email 作为盐生成的哈希，
+            // 校验通过后会轮换为无盐哈希。
+            var sessionMatches = sessionId != Guid.Empty && sessionId.Equals(refreshPayload.SessionId);
+            var tokenMatches = IsRefreshTokenMatch(refreshToken, refreshPayload);
+            if (!sessionMatches || !tokenMatches)
+            {
+                _logger.LogWarning(
+                    "RefreshAsync rejected: userId={UserId}, sessionMatch={SessionMatch}, tokenMatch={TokenMatch}, incomingSessionId={IncomingSessionId}, storedSessionId={StoredSessionId}",
+                    userId, sessionMatches, tokenMatches, sessionId, refreshPayload.SessionId);
                 throw new KnowException(HttpStatusCode.Unauthorized, "无效的RefreshToken：当前SessionId或RefreshToken已过期或是无效的");
+            }
             var jwtId = Guid.NewGuid();
             var jwtPayload = new JWTPayload(refreshPayload.UserId, refreshPayload.Email, refreshPayload.IsAdmin, refreshPayload.SessionId, jwtId);
             _logger.LogInformation($"RefreshAsync-jwtPayload：{JsonSerializer.Serialize(jwtPayload)}");
@@ -179,6 +190,25 @@ end
 
             if (!string.IsNullOrEmpty(nextSessionId))
                 throw new KnowException(HttpStatusCode.Unauthorized, $"无效的token：本次登录已失效");
+        }
+
+        private static bool IsRefreshTokenMatch(string refreshToken, RefreshPayload refreshPayload)
+        {
+            if (string.IsNullOrEmpty(refreshPayload.RefreshTokenHashSHA256))
+                return false;
+
+            var currentHash = refreshToken.ToHash_SHA256();
+            if (currentHash.Equals(refreshPayload.RefreshTokenHashSHA256, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // 兼容旧版本 ToHash_SHA256(email) 写入的刷新令牌，避免升级后已登录用户立即失效
+            if (!string.IsNullOrWhiteSpace(refreshPayload.Email))
+            {
+                var legacyHash = refreshToken.ToHash_SHA256(refreshPayload.Email);
+                if (legacyHash.Equals(refreshPayload.RefreshTokenHashSHA256, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
 
         private async Task<string> GetAccessTokenAsync(JWTPayload jwtPayLoad, CancellationToken ct = default)

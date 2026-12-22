@@ -22,7 +22,9 @@ namespace food.Api.Extensions
                         ValidateLifetime = true,
                         ValidateIssuerSigningKey = true,
                         IssuerSigningKey = new SymmetricSecurityKey(
-                            Convert.FromBase64String(configuration["JwtSettings:SecretKey"]!))
+                            Convert.FromBase64String(configuration["JwtSettings:SecretKey"]!)),
+                        // 默认 ClockSkew 是 5 分钟，会导致 token 过期后 5 分钟内仍被放行
+                        ClockSkew = TimeSpan.Zero
                     };
                 });
 
