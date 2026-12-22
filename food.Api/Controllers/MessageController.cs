@@ -33,7 +33,6 @@ namespace food.Api.Controllers
         [HttpGet("unread-count")]
         public async Task<int> GetUnReadMessageCountAsync(CancellationToken ct = default)
         {
-            _logger.LogInformation("HTTP GET /api/messages/unread-count");
             return await _messageService.GetUnReadMessageCountAsync(ct);
         }
 

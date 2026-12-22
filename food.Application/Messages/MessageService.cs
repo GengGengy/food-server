@@ -87,13 +87,11 @@ namespace food.Application.Messages
             var cached = await _unreadCountStore.GetUnreadCountAsync(currentUserId, ct);
             if (cached.HasValue)
             {
-                _logger.LogInformation("GetUnReadMessageCountAsync cache hit: userId={UserId}, count={Count}", currentUserId, cached.Value);
                 return cached.Value;
             }
 
             var count = await _messageRepository.GetUnReadMessageCountAssync(currentUserId, ct);
             await _unreadCountStore.SetUnreadCountAsync(currentUserId, count, ct);
-            _logger.LogInformation("GetUnReadMessageCountAsync cache miss, loaded from db: userId={UserId}, count={Count}", currentUserId, count);
             return count;
         }
 

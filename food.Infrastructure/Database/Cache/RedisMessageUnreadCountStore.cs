@@ -46,16 +46,13 @@ return newVal
 
                 if (!int.TryParse(value.ToString(), out var count) || count < 0)
                 {
-                    _logger.LogWarning("未读消息缓存值异常，忽略缓存: userId={UserId}, value={Value}", userId, value.ToString());
                     return null;
                 }
 
-                _logger.LogInformation("未读消息缓存命中: userId={UserId}, count={Count}", userId, count);
                 return count;
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "未读消息缓存读取失败，回退数据库: userId={UserId}", userId);
                 return null;
             }
         }
