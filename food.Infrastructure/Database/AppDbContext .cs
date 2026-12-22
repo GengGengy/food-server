@@ -13,6 +13,13 @@ namespace food.Infrastructure.Database
         public DbSet<Space> Spaces => Set<Space>();
         public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
         public DbSet<SpaceMemberNote> SpaceMemberNotes => Set<SpaceMemberNote>();
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Dish> Dishes => Set<Dish>();
+        public DbSet<Ingredient> Ingredients => Set<Ingredient>();
+        public DbSet<Recipe> Recipes => Set<Recipe>();
+        public DbSet<RecipeItem> RecipeItems => Set<RecipeItem>();
+        public DbSet<Unit> Units => Set<Unit>();
+        public DbSet<WheelItem> WheelItems => Set<WheelItem>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

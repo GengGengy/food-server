@@ -18,6 +18,8 @@ namespace food.Infrastructure.DependencyInjection
 
             //FLAG 注册枚举值
             dataSourceBuilder.MapEnum<UserRole>("user_role");
+            dataSourceBuilder.MapEnum<UnitKind>("unit_kind");
+            dataSourceBuilder.MapEnum<IngredientKind>("ingredient_kind");
 
             var dataSource = dataSourceBuilder.Build();
             services.AddSingleton(dataSource);
@@ -27,6 +29,8 @@ namespace food.Infrastructure.DependencyInjection
                 {
                     //FLAG 注册枚举值
                     npgsqlOptions.MapEnum<UserRole>("user_role");
+                    npgsqlOptions.MapEnum<UnitKind>("unit_kind");
+                    npgsqlOptions.MapEnum<IngredientKind>("ingredient_kind");
                     npgsqlOptions.EnableRetryOnFailure(3);
                     npgsqlOptions.CommandTimeout(60);
                 }));

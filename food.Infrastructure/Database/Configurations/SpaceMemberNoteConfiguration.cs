@@ -9,22 +9,22 @@ namespace food.Infrastructure.Database.Configurations
         public void Configure(EntityTypeBuilder<SpaceMemberNote> builder)
         {
             builder.ToTable("space_member_notes");
-            builder.HasKey(n => n.Id);
-            builder.Property(n => n.Id).HasColumnName("id").ValueGeneratedOnAdd();
-            builder.Property(n => n.SpaceId).HasColumnName("space_id");
-            builder.Property(n => n.AuthorId).HasColumnName("author_id");
-            builder.Property(n => n.TargetId).HasColumnName("target_id");
-            builder.Property(n => n.Note).HasColumnName("note");
-            builder.Property(n => n.CreatedAt).HasColumnName("created_at");
+            builder.HasKey(s => s.Id);
+            builder.Property(s => s.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            builder.Property(s => s.SpaceId).HasColumnName("space_id");
+            builder.Property(s => s.AuthorId).HasColumnName("author_id");
+            builder.Property(s => s.TargetId).HasColumnName("target_id");
+            builder.Property(s => s.Note).HasColumnName("note");
+            builder.Property(s => s.CreatedAt).HasColumnName("created_at");
 
-            builder.HasOne(m => m.Space)
+            builder.HasOne(s => s.Space)
                 .WithMany()
-                .HasForeignKey(m => m.SpaceId)
+                .HasForeignKey(s => s.SpaceId)
                 .HasPrincipalKey(s => s.Id);
 
-            builder.HasOne(m => m.Author)
+            builder.HasOne(s => s.Author)
                 .WithMany()
-                .HasForeignKey(m => m.AuthorId)
+                .HasForeignKey(s => s.AuthorId)
                 .HasPrincipalKey(u => u.Id);
         }
     }
