@@ -9,7 +9,7 @@ namespace food.Application.Infrastructure.Repository
 {
     public interface IUnitRepository
     {
-        Task<List<Unit>> GetUnitListByLastIdAsync(Guid spaceIdint, int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,
+        Task<List<Unit>> GetUnitListByLastIdAsync(Guid spaceId, int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,
             bool? isDelete = null, string search = null, CancellationToken ct = default);
 
         Task<Unit> AddUnitAsync(string name, UnitKind unitKind, CancellationToken ct = default);
