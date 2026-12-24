@@ -16,7 +16,7 @@ namespace food.Api.Validation
                     kvp => kvp.Value!.Errors.First().ErrorMessage
                 ).Select(s => $"{s.Key}:{s.Value}");
 
-            var responseBody = $"请求参数校验失败：{string.Join(";", fieldErrors)}";
+            var responseBody = $"参数校验：{string.Join(";", fieldErrors)}";
 
             return new BadRequestObjectResult(responseBody);
         }

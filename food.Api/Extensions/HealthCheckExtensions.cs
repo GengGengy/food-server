@@ -17,21 +17,21 @@ namespace food.Api.Extensions
                 .AddNpgSql(
                     configuration.GetConnectionString("PostgreSql")!,
                     name: "postgresql",
-                    tags: new[] { HealthCheckTags.Database })
+                    tags: new string[] { HealthCheckTags.Database })
                 .AddRedis(
                     configuration.GetConnectionString("Redis")!,
                     name: "redis",
-                    tags: new[] { HealthCheckTags.Cache })
+                    tags: new string[] { HealthCheckTags.Cache })
                 .AddDiskStorageHealthCheck(setup =>
                 {
                     setup.AddDrive(
                         configuration["SystemHealthCheck:Path"] ?? "/",
                         int.Parse(configuration["SystemHealthCheck:Disk"]!));
-                }, name: "disk", tags: new[] { HealthCheckTags.System })
+                }, name: "disk", tags: new string[] { HealthCheckTags.System })
                 .AddProcessAllocatedMemoryHealthCheck(
                     maximumMegabytesAllocated: int.Parse(configuration["SystemHealthCheck:Memory"]!),
                     name: "memory",
-                    tags: new[] { HealthCheckTags.System });
+                    tags: new string[] { HealthCheckTags.System });
 
             return services;
         }

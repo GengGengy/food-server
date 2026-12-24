@@ -12,6 +12,8 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace food.Infrastructure.Database.Repository
 {
+    //TODO 优化代码、sql、日志
+
     public sealed class UserRepository : IUserRepository
     {
         private readonly AppDbContext _db;

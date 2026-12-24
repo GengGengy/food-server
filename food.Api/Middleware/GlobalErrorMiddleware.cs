@@ -16,13 +16,13 @@ namespace food.Api.Middleware
             }
             catch (KnowException e) // 已知异常
             {
-                logger.LogWarning(e, $"{e.Message} [{traceId}] From {httpContext.Request.Path}");
+                logger.LogWarning(e, "KNOW_EXCEPTION[{TraceId}] From {Path}", traceId, httpContext.Request.Path);
                 httpContext.Response.StatusCode = e.HttpStatus;
                 await httpContext.Response.WriteAsync(e.Message);
             }
             catch (Exception e) // 系统异常
             {
-                logger.LogError(e, $"UNKNOW_EXCEPTION [{traceId}] From {httpContext.Request.Path}");
+                logger.LogError(e, "UNKNOW_EXCEPTION [{TraceId}] From {Path}", traceId, httpContext.Request.Path);
                 httpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 await httpContext.Response.WriteAsync($"traceId:{traceId}：{e.Message}");
             }

@@ -13,6 +13,8 @@ using System.Security.Cryptography;
 
 namespace food.Application.Invitations
 {
+    //TODO 优化代码、sql、日志
+
     public sealed class InvitationService : IInvitationService
     {
         private const int DefaultExpireMinutes = 1440;

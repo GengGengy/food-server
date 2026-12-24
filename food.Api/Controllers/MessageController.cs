@@ -25,37 +25,23 @@ namespace food.Api.Controllers
         [HttpGet]
         public async Task<CursorTimeIdPageResponse<MessageResponse>> GetCurrentUserMessageByPageAsync(
             [FromQuery] int pageSize = 20, [FromQuery] bool? read = null, [FromQuery] string? cursor = null, CancellationToken ct = default)
-        {
-            _logger.LogInformation("HTTP GET /api/messages pageSize={PageSize}, read={Read}", pageSize, read);
-            return await _messageService.GetCurrentUserMessageByPageAsync(pageSize, read, cursor, ct);
-        }
+            => await _messageService.GetCurrentUserMessageByPageAsync(pageSize, read, cursor, ct);
 
         [HttpGet("unread-count")]
         public async Task<int> GetUnReadMessageCountAsync(CancellationToken ct = default)
-        {
-            return await _messageService.GetUnReadMessageCountAsync(ct);
-        }
+            => await _messageService.GetUnReadMessageCountAsync(ct);
 
         [HttpPost]
         [AdminAuthorize]
         public async Task<List<MessageResponse>> SendMessageBatchAsync([FromBody] SendMessageModel sendMessageModel, CancellationToken ct = default)
-        {
-            _logger.LogInformation("HTTP POST /api/messages allUser={AllUser}, title={Title}", sendMessageModel.AllUser, sendMessageModel.Title);
-            return await _messageService.SendMessageBatchAsync(sendMessageModel, ct);
-        }
+            => await _messageService.SendMessageBatchAsync(sendMessageModel, ct);
 
         [HttpPost("read")]
         public async Task<List<MessageResponse>> ReadMessageBatchByIdAsync([FromBody] ReadMessageByIdModel readMessageByIdModel, CancellationToken ct = default)
-        {
-            _logger.LogInformation("HTTP POST /api/messages/read count={Count}", readMessageByIdModel.MessageId?.Count() ?? 0);
-            return await _messageService.ReadMessageBatchByIdAsync(readMessageByIdModel, ct);
-        }
+            => await _messageService.ReadMessageBatchByIdAsync(readMessageByIdModel, ct);
 
         [HttpPost("read-all")]
         public async Task<List<MessageResponse>> ReadMessageBatchByCurrentUserIdAsync(CancellationToken ct = default)
-        {
-            _logger.LogInformation("HTTP POST /api/messages/read-all");
-            return await _messageService.ReadMessageBatchByCurrentUserIdAsync(ct);
-        }
+            => await _messageService.ReadMessageBatchByCurrentUserIdAsync(ct);
     }
 }

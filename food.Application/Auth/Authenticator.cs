@@ -14,6 +14,8 @@ using System.Net;
 
 namespace food.Application.Auth
 {
+    //TODO 优化代码、sql、日志
+
     public sealed class Authenticator : IAuthenticator
     {
         private readonly IJwtTokenManager _jwtIssuer;

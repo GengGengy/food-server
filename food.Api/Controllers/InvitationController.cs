@@ -25,32 +25,18 @@ namespace food.Api.Controllers
         [SpaceManagerAuthorize]
         public async Task<SpaceInvitationResponse> InviteSpaceMemberAsync([FromRoute] Guid spaceId,
             [FromBody] InviteSpaceMemberModel inviteSpaceMemberModel, CancellationToken ct)
-        {
-            _logger.LogInformation("HTTP POST /api/spaces/{SpaceId}/invitations userId={UserId}, expireMinutes={ExpireMinutes}",
-                spaceId, inviteSpaceMemberModel.UserId, inviteSpaceMemberModel.ExpireMinutes);
-            return await _invitationService.InviteSpaceMemberAsync(spaceId, inviteSpaceMemberModel, ct);
-        }
+            => await _invitationService.InviteSpaceMemberAsync(spaceId, inviteSpaceMemberModel, ct);
 
-        /// <summary>前端传入邀请链接（站内路径或完整 URL），后端哈希后检查 Redis 是否存在</summary>
         [HttpPost("invitations/validate")]
         public async Task<SpaceInvitationResponse> ValidateInvitationAsync([FromBody] InvitationLinkModel model, CancellationToken ct)
-        {
-            _logger.LogInformation("HTTP POST /api/invitations/validate link={Link}", model.Link);
-            return await _invitationService.GetInvitationAsync(model.Link, ct);
-        }
+            => await _invitationService.GetInvitationAsync(model.Link, ct);
 
         [HttpPost("invitations/accept")]
         public async Task<SpaceInvitationResultResponse> AcceptInvitationAsync([FromBody] InvitationLinkModel model, CancellationToken ct)
-        {
-            _logger.LogInformation("HTTP POST /api/invitations/accept link={Link}", model.Link);
-            return await _invitationService.AcceptInvitationAsync(model.Link, ct);
-        }
+            => await _invitationService.AcceptInvitationAsync(model.Link, ct);
 
         [HttpPost("invitations/reject")]
         public async Task<SpaceInvitationResultResponse> RejectInvitationAsync([FromBody] InvitationLinkModel model, CancellationToken ct)
-        {
-            _logger.LogInformation("HTTP POST /api/invitations/reject link={Link}", model.Link);
-            return await _invitationService.RejectInvitationAsync(model.Link, ct);
-        }
+            => await _invitationService.RejectInvitationAsync(model.Link, ct);
     }
 }

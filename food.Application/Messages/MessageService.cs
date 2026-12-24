@@ -14,6 +14,8 @@ using System.Net;
 
 namespace food.Application.Messages
 {
+    //TODO 优化代码、sql、日志
+
     public sealed class MessageService : IMessageService
     {
         private const int DefaultPageSize = 20;
