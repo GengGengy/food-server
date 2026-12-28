@@ -66,15 +66,8 @@ namespace food.Application.Invitations
             if (space is null || space.DeletedAt is not null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在或已删除");
 
-            User invitee;
-            try
-            {
-                invitee = await _userRepository.GetUserById(model.UserId, ct);
-            }
-            catch (KnowException)
-            {
-                throw new KnowException(HttpStatusCode.NotFound, "被邀请用户不存在");
-            }
+            var invitee = await _userRepository.GetUserByIdAsync(model.UserId, ct: ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "被邀请用户不存在");
             if (invitee.DeletedAt is not null)
                 throw new KnowException(HttpStatusCode.BadRequest, "被邀请用户不存在或已停用");
 
@@ -82,7 +75,8 @@ namespace food.Application.Invitations
             if (existingRole != UserRole.UnKnown)
                 throw new KnowException(HttpStatusCode.Conflict, "该用户已经是空间成员");
 
-            var inviter = await _userRepository.GetUserById(inviterId, ct);
+            var inviter = await _userRepository.GetUserByIdAsync(inviterId, ct: ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "邀请人不存在");
             var inviterName = string.IsNullOrWhiteSpace(inviter.DisplayName) ? inviter.EmailLower : inviter.DisplayName;
             var token = GenerateToken();
             var link = $"{InvitationPathPrefix}{token}";
@@ -291,15 +285,10 @@ namespace food.Application.Invitations
 
         private async Task<string> GetUserNameAsync(Guid userId, CancellationToken ct)
         {
-            try
-            {
-                var user = await _userRepository.GetUserById(userId, ct);
-                return string.IsNullOrWhiteSpace(user.DisplayName) ? user.EmailLower : user.DisplayName;
-            }
-            catch (KnowException)
-            {
+            var user = await _userRepository.GetUserByIdAsync(userId, ct: ct);
+            if (user is null)
                 return "未知用户";
-            }
+            return string.IsNullOrWhiteSpace(user.DisplayName) ? user.EmailLower : user.DisplayName;
         }
 
         private async Task TrySendNoticeAsync(Guid createdBy, Guid recipientId, string title, string body, string link, CancellationToken ct)

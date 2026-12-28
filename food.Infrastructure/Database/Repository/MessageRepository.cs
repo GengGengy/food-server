@@ -81,7 +81,8 @@ namespace food.Infrastructure.Database.Repository
             if (recipients.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "没有可接收消息的用户");
 
-            var creator = await _userRepository.GetUserById(createdBy, ct);
+            var creator = await _userRepository.GetUserByIdAsync(createdBy, ct: ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "消息创建人不存在");
             var now = DateTimeOffset.UtcNow;
             var messageList = recipients.Select(userId => new Message
             {

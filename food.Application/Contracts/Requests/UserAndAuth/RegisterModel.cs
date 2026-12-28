@@ -12,7 +12,7 @@ namespace food.Application.Contracts.Requests.UserAndAuth
 
         [JsonPropertyName("verificationCode")]
         [Required(ErrorMessage = "验证码不允许为空")]
-        [StringLength(6, ErrorMessage = "验证码只能是6位字符")]
+        [StringLength(6, MinimumLength = 6, ErrorMessage = "验证码只能是6位字符")]
         public string VerificationCode { get; set; }
     }
 }

@@ -23,7 +23,7 @@ namespace food.Infrastructure.SystemInitializers
             _logger = logger;
         }
 
-        public async Task StartAsync(CancellationToken cancellationToken)
+        public async Task StartAsync(CancellationToken ct)
         {
             using var scope = _services.CreateScope();
             var userService = scope.ServiceProvider.GetRequiredService<IUserRepository>();
@@ -32,16 +32,16 @@ namespace food.Infrastructure.SystemInitializers
             var password = _configuration["InitSysAdmin:Password"]!;
             _logger.LogInformation("SeedAdmin start: displayName={DisplayName}, email={Email}", displayName, email);
 
-            var existSysUser = await userService.GetUserByEmail(email, cancellationToken);
+            var existSysUser = await userService.GetUserByEmailAsync(email, ct: ct);
             _logger.LogInformation("SeedAdmin 已存在账号: found={Found}", existSysUser is not null);
 
             if (existSysUser is null)
             {
-                var createUser = await userService.CreateUserAsync(email, password.ToHash_SHA256(email.ToLowerInvariant()), displayName, true, cancellationToken);
+                var createUser = await userService.CreateUserAsync(email, password.ToHash_SHA256(email.ToLowerInvariant()), displayName, true, ct);
                 _logger.LogInformation("SeedAdmin 创建账号成功: userId={UserId}", createUser.Id);
             }
         }
 
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
     }
 }

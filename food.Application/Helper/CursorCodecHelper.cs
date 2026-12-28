@@ -18,6 +18,7 @@ namespace food.Application.Helper
         public static (DateTimeOffset? createTime, Guid? id) TimeIdDecode(string? cursor)
         {
             if (string.IsNullOrWhiteSpace(cursor)) return default;
+
             DateTimeOffset? createTime = default;
             Guid? id = default;
 

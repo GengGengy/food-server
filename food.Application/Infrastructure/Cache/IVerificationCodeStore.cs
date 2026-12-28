@@ -8,6 +8,9 @@
         /// <summary>读取验证码，不存在返回 null</summary>
         Task<string?> GetAsync(string email, CancellationToken ct = default);
 
+        /// <summary>读取验证码，不存在返回 null，并原子删除</summary>
+        Task<string?> GetDeleteAsync(string email, CancellationToken ct = default);
+
         /// <summary>删除验证码</summary>
         Task RemoveAsync(string email, CancellationToken ct = default);
 

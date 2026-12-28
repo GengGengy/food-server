@@ -12,12 +12,8 @@ using System.Net;
 
 namespace food.Application.Users
 {
-    //TODO 优化代码、sql、日志
-
     public sealed class UserService : IUserService
     {
-        private const int DefaultPageSize = 20;
-
         private readonly ILogger<UserService> _logger;
         private readonly IUserRepository _userRepository;
         private readonly ICurrentUser _currentUser;
@@ -35,25 +31,12 @@ namespace food.Application.Users
             _jwtTokenManager = jwtTokenManager;
         }
 
-        private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
-        {
-            if (string.IsNullOrWhiteSpace(cursor)) return (null, null);
-            try
-            {
-                return CursorCodecHelper.TimeIdDecode(cursor);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "非法游标，已忽略: cursor={Cursor}", cursor);
-                return (null, null);
-            }
-        }
-
         public async Task<UserResponse> GetCurrentUserAsync(CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
             _logger.LogInformation("GetCurrentUser start: userId={UserId}", jwtPayload.UserId);
-            var user = await _userRepository.GetUserById(jwtPayload.UserId, ct);
+            var user = await _userRepository.GetUserByIdAsync(jwtPayload.UserId, false, ct: ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
             _logger.LogInformation("GetCurrentUser success: userId={UserId}", jwtPayload.UserId);
             return user.ToResponse();
         }
@@ -61,8 +44,9 @@ namespace food.Application.Users
         public async Task<UserResponse> ModifyCurrentUserAsync(ModifyUserModel modifyUserModel, CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
+            var email = jwtPayload.Email;
             _logger.LogInformation("ModifyCurrentUser start: userId={UserId}", jwtPayload.UserId);
-            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel, ct);
+            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel.DisplayName, modifyUserModel.Password.ToHash_SHA256(email.ToLowerInvariant()), modifyUserModel.AllowEmail, ct);
             _logger.LogInformation("ModifyCurrentUser success: userId={UserId}", jwtPayload.UserId);
             return user.ToResponse();
         }
@@ -70,11 +54,8 @@ namespace food.Application.Users
         public async Task<CursorTimeIdPageResponse<UserResponse>> AdminGetAllUsersByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("AdminGetAllUsersByPage pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
+                throw new KnowException($"无效的分页大小：{pageSize}");
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
             _logger.LogInformation("AdminGetAllUsersByPage start: pageSize={PageSize}, search={Search}", pageSize, search);
 
             var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, search: search, ct: ct);
@@ -99,8 +80,10 @@ namespace food.Application.Users
 
         public async Task<UserResponse> AdminModifyUserAsync(Guid userId, ModifyUserModel modifyUserModel, CancellationToken ct = default)
         {
+            var existUser = await _userRepository.GetUserByIdAsync(userId, ct: ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
             _logger.LogInformation("AdminModifyUser start: userId={UserId}", userId);
-            var user = await _userRepository.ModifyUserAsync(userId, modifyUserModel, ct);
+            var user = await _userRepository.ModifyUserAsync(userId, modifyUserModel.DisplayName, modifyUserModel.Password.ToHash_SHA256(existUser.EmailLower.ToLowerInvariant()), modifyUserModel.AllowEmail, ct)
             _logger.LogInformation("AdminModifyUser success: userId={UserId}", userId);
             return user.ToResponse();
         }
@@ -115,7 +98,8 @@ namespace food.Application.Users
             }
 
             _logger.LogInformation("AdminDeleteUser start: userId={UserId}", userId);
-            var user = await _userRepository.DeleteUserAsync(userId, ct);
+            var user = await _userRepository.DeleteUserAsync(userId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
 
             // 删除用户后撤销其会话：删除 refresh token，并把 sessionId 写入 Redis 废弃会话黑名单
             await _jwtTokenManager.RevokeAsync(userId, ct);
@@ -127,7 +111,8 @@ namespace food.Application.Users
         public async Task<UserResponse> AdminRestoreUserAsync(Guid userId, CancellationToken ct = default)
         {
             _logger.LogInformation("AdminRestoreUser start: userId={UserId}", userId);
-            var user = await _userRepository.RestoreUserAsync(userId, ct);
+            var user = await _userRepository.RestoreUserAsync(userId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
             _logger.LogInformation("AdminRestoreUser success: userId={UserId}", userId);
             return user.ToResponse();
         }
@@ -135,11 +120,9 @@ namespace food.Application.Users
         public async Task<CursorTimeIdPageResponse<UserDirectoryItemResponse>> GetUserDirectoryItemListByPageAsync(int pageSize, string search, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("GetUserDirectoryItemListByPage pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
+                throw new KnowException($"无效的分页大小：{pageSize}");
+
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
             _logger.LogInformation("GetUserDirectoryItemListByPage start: pageSize={PageSize}, search={Search}", pageSize, search);
 
             var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, isDelete: false, search: search, ct: ct);

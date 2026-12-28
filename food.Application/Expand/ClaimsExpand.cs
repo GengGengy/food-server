@@ -24,11 +24,11 @@ namespace food.Application.Expand
         {
             var claims = principal.Claims;
 
-            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.JWT_ID.Equals(f.Type))?.Value, out var jwtId);
-            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.SESSION_ID.Equals(f.Type))?.Value, out var sessionId);
-            Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.USER_ID.Equals(f.Type))?.Value, out var userId);
+            _ = Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.JWT_ID.Equals(f.Type))?.Value, out var jwtId);
+            _ = Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.SESSION_ID.Equals(f.Type))?.Value, out var sessionId);
+            _ = Guid.TryParse(claims.FirstOrDefault(f => ClaimTypeName.USER_ID.Equals(f.Type))?.Value, out var userId);
             var email = claims.FirstOrDefault(f => ClaimTypeName.EMAIL.Equals(f.Type))?.Value;
-            bool.TryParse(claims.FirstOrDefault(f => ClaimTypeName.IS_ADMIN.Equals(f.Type))?.Value, out var isAdmin);
+            _ = bool.TryParse(claims.FirstOrDefault(f => ClaimTypeName.IS_ADMIN.Equals(f.Type))?.Value, out var isAdmin);
 
             return new JWTPayload(userId, email, isAdmin, sessionId, jwtId);
         }

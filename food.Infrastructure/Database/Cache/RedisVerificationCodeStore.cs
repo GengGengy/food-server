@@ -32,6 +32,14 @@ namespace food.Infrastructure.Database.Cache
             return v.HasValue ? v.ToString() : null;
         }
 
+        public async Task<string?> GetDeleteAsync(string email, CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            var v = await _db.StringGetDeleteAsync(CacheKeyHelper.GetVerifyEmailCodeKey(email));
+            _logger.LogInformation("验证码读取Redis: email={Email}, found={Found}", email, v.HasValue);
+            return v.HasValue ? v.ToString() : null;
+        }
+
         public async Task RemoveAsync(string email, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();

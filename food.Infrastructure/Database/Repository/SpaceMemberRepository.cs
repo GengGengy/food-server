@@ -74,7 +74,7 @@ namespace food.Infrastructure.Database.Repository
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var userIdList = await _userRepository.GetUserIdsBySearchAsync(search, ct);
+                var userIdList = await _userRepository.GetUserIdsBySearchAsync(search, false, ct);
                 query = query.Where(w => userIdList.Contains(w.UserId));
             }
 

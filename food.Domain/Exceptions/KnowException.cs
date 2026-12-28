@@ -70,5 +70,16 @@ namespace food.Domain.Exceptions
         {
             HttpStatus = (int)httpStatus;
         }
+
+        /// <summary>
+        /// 已知异常，保留原始异常信息
+        /// </summary>
+        /// <param name="message"></param>
+        /// <param name="innerException"></param>
+        public KnowException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+            HttpStatus = (int)HttpStatusCode.ExpectationFailed;
+        }
     }
 }

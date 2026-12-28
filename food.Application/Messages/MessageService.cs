@@ -146,7 +146,7 @@ namespace food.Application.Messages
             List<Guid> recipients;
             if (allUser)
             {
-                recipients = await _userRepository.GetAllUserIdsAsync(ct);
+                recipients = await _userRepository.GetAllUserIdsAsync(false, ct: ct);
             }
             else if (spaceIds.Count > 0)
             {
@@ -154,9 +154,7 @@ namespace food.Application.Messages
             }
             else
             {
-                recipients = await _userRepository.GetActiveUserIdsAsync(userIds, ct);
-                if (recipients.Count != userIds.Count)
-                    throw new KnowException(HttpStatusCode.BadRequest, "部分接收人不存在或已停用，请刷新后重新选择");
+                recipients = userIds;
             }
 
             recipients = recipients.Where(id => id != Guid.Empty).Distinct().ToList();
