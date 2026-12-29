@@ -33,13 +33,11 @@ namespace food.Infrastructure.Database.Repository
             bool? isDelete = null, Guid? theUserId = null, string search = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
+                throw new ArgumentException($"pageSize is null, pageSize：{pageSize}", nameof(pageSize));
+
+            if (lastCreateTime.HasValue != lastId.HasValue)
             {
-                _logger.LogWarning("GetSpaceListByLastId pageSize无效: {PageSize}，使用默认值20", pageSize);
-                pageSize = 20;
-            }
-            if ((lastCreateTime != null && lastId == null) || (lastCreateTime == null && lastId != null) || (lastCreateTime != default && lastId == default) || (lastCreateTime == default && lastId != default))
-            {
-                _logger.LogWarning("GetSpaceListByLastId cursor不完整，忽略cursor: time={Time}, id={Id}", lastCreateTime, lastId);
+                _logger.LogWarning("GetUserListByLastId cursor不完整，忽略cursor: time={Time}, id={Id}", lastCreateTime, lastId);
                 lastCreateTime = null;
                 lastId = null;
             }
@@ -73,7 +71,6 @@ namespace food.Infrastructure.Database.Repository
                 query = query.Where(w => w.Name.Contains(search));
             }
 
-            // 拆分查询：避免 SpaceMembers 一对多 JOIN 放大主表行数，保证 Take(pageSize) 作用于空间表本身
             var spaceList = await query
                 .Include(s => s.Creator)
                 .Include(s => s.SpaceMembers.Where(m => m.DeletedAt == null))

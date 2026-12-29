@@ -20,8 +20,6 @@ namespace food.Application.Spaces
 
     public class SpaceService : ISpaceService
     {
-        private const int DefaultPageSize = 20;
-
         private readonly ILogger<SpaceService> _logger;
         private readonly ISpaceRepository _spaceRepository;
         private readonly ICurrentUser _currentUser;
@@ -38,42 +36,20 @@ namespace food.Application.Spaces
             _messageService = messageService;
         }
 
-        private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
-        {
-            if (string.IsNullOrWhiteSpace(cursor)) return (null, null);
-            try
-            {
-                return CursorCodecHelper.TimeIdDecode(cursor);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "非法游标，已忽略: cursor={Cursor}", cursor);
-                return (null, null);
-            }
-        }
-
-        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetSpaceByPageAsync(int pageSize, string? search, string? cursor = null, CancellationToken ct = default)
+        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetSpaceByPageAsync(int pageSize, string? search = null, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("GetSpaceByPage pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
+                throw new KnowException($"无效的分页大小：{pageSize}");
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
             _logger.LogInformation("GetSpaceByPage start: userId={UserId}, isAdmin={IsAdmin}, pageSize={PageSize}, search={Search}",
                 currentUserId, currentIsAdmin, pageSize, search);
 
             List<Space> resultList;
-            if (currentIsAdmin)
-            {
-                resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, search: search, ct: ct);
-            }
-            else
-            {
-                resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, currentUserId, search, ct);
-            }
+            
+            resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, currentIsAdmin ? null : currentUserId, search: search, ct: ct);
 
             var lastSpace = resultList.LastOrDefault();
             _logger.LogInformation("GetSpaceByPage success: count={Count}", resultList.Count);
@@ -81,28 +57,21 @@ namespace food.Application.Spaces
                 resultList.Select(s => s.ToResponse(currentUserId, currentIsAdmin)), lastSpace?.CreatedAt, lastSpace?.Id);
         }
 
-        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync(int pageSize, string? search, string? cursor = null, CancellationToken ct = default)
+        public async Task<CursorTimeIdPageResponse<SpaceResponse>> GetTrashSpaceByPageAsync(int pageSize, string? search = null, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("GetTrashSpaceByPage pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
+                throw new KnowException($"无效的分页大小：{pageSize}");
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
             _logger.LogInformation("GetTrashSpaceByPage start: userId={UserId}, isAdmin={IsAdmin}, pageSize={PageSize}, search={Search}",
                 currentUserId, currentIsAdmin, pageSize, search);
 
             List<Space> resultList;
-            if (currentIsAdmin)
-            {
-                resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, search: search, ct: ct);
-            }
-            else
-            {
-                resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, true, currentUserId, search, ct);
-            }
+
+            resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, currentIsAdmin ? null : true, currentIsAdmin ? null : currentUserId,
+                search: search, ct: ct);
 
             var lastUser = resultList.LastOrDefault();
             _logger.LogInformation("GetTrashSpaceByPage success: count={Count}", resultList.Count);
@@ -182,14 +151,12 @@ namespace food.Application.Spaces
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
-        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string? search, string? cursor = null, CancellationToken ct = default)
+        public async Task<CursorTimeIdPageResponse<SpaceMemberResponse>> GetSpaceMemberByPageAsync(int pageSize, Guid spaceId, string? search = null, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("GetSpaceMemberByPageAsync pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
+                throw new KnowException($"无效的分页大小：{pageSize}");
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+
             var currentUserId = _currentUser.Current().UserId;
             _logger.LogInformation("GetSpaceMemberByPageAsync start: spaceId={SpaceId}, userId={UserId}, pageSize={PageSize}, search={Search}",
                 spaceId, currentUserId, pageSize, search);
