@@ -24,12 +24,12 @@ namespace food.Application.Infrastructure.Repository
         /// <summary>
         /// 添加空间数据
         /// </summary>
-        Task<Space> AddSpaceAsync(Guid userId, CreateSpaceModel createSpaceModel, CancellationToken ct = default);
+        Task<Space> AddSpaceAsync(Guid userId, string Name, string Description, CancellationToken ct = default);
 
         /// <summary>
         /// 修改空间数据
         /// </summary>
-        Task<Space> ModifySpaceAsync(Guid spaceId, ModifySpaceModel modifySpaceModel, CancellationToken ct = default);
+        Task<Space> ModifySpaceAsync(Guid spaceId, string Name, string Description, CancellationToken ct = default);
 
         /// <summary>
         /// 删除空间数据

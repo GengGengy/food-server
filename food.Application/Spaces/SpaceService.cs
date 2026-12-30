@@ -16,8 +16,6 @@ using System.Net;
 
 namespace food.Application.Spaces
 {
-    //TODO 优化代码、sql、日志
-
     public class SpaceService : ISpaceService
     {
         private readonly ILogger<SpaceService> _logger;
@@ -101,7 +99,7 @@ namespace food.Application.Spaces
             _logger.LogInformation("CreateSpace start: userId={UserId}, name={Name}", currentUserId, createSpaceModel.Name);
 
             // AddSpaceAsync 内部在一个事务里插入 space 与 OWNER 成员，避免孤儿空间
-            var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel, ct);
+            var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel.Name, createSpaceModel.Description, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.InternalServerError, "空间创建失败");
 
@@ -115,7 +113,7 @@ namespace food.Application.Spaces
             var currentIsAdmin = _currentUser.Current().IsAdmin;
             _logger.LogInformation("ModifySpace start: spaceId={SpaceId}, userId={UserId}", spaceId, currentUserId);
 
-            var space = await _spaceRepository.ModifySpaceAsync(spaceId, modifySpaceModel, ct);
+            var space = await _spaceRepository.ModifySpaceAsync(spaceId, modifySpaceModel.Name, modifySpaceModel.Description, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
