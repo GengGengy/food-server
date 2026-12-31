@@ -28,6 +28,7 @@ namespace food.Infrastructure
             services.AddScoped<ISpaceMemberRepository, SpaceMemberRepository>();
             services.AddScoped<IMessageRepository, MessageRepository>();
             services.AddScoped<IUserPermissionService, UserPermissionService>();
+            services.AddScoped<IUnitRepository, UnitRepository>();
 
             return services;
         }

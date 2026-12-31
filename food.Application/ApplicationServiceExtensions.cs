@@ -20,6 +20,7 @@ namespace food.Application
             services.AddScoped<ISpaceService, SpaceService>();
             services.AddScoped<IInvitationService, InvitationService>();
             services.AddScoped<IMessageService, MessageService>();
+            services.AddScoped<IUnitRepository, UnitRepository>();
             return services;
         }
     }
