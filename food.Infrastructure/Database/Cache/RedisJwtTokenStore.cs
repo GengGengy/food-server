@@ -59,9 +59,6 @@ end
                 new RedisKey[] { key },
                 new RedisValue[] { json, (long)ttl.TotalMilliseconds });
 
-            _logger.LogInformation("刷新令牌写入Redis: userId={UserId}, ttl={Ttl}, hadOld={HadOld}",
-                userId, ttl, !oldResult.IsNull);
-
             return DeserializePayload(oldResult.IsNull ? null : oldResult.ToString(), userId);
         }
 
@@ -69,7 +66,6 @@ end
         {
             ct.ThrowIfCancellationRequested();
             var result = await _db.StringGetAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
-            _logger.LogInformation("刷新令牌读取Redis: userId={UserId}, found={Found}", userId, result.HasValue);
             return result.HasValue ? DeserializePayload(result.ToString(), userId) : null;
         }
 
@@ -82,17 +78,13 @@ end
                 new RedisKey[] { CacheKeyHelper.GetRefreshTokenKey(userId) },
                 new RedisValue[] { JsonSerializer.Serialize(payload) });
 
-            var updated = !result.IsNull && result.ToString() == "1";
-            _logger.LogInformation("刷新令牌按原TTL更新Redis: userId={UserId}, updated={Updated}", userId, updated);
-            return updated;
+            return !result.IsNull && result.ToString() == "1";
         }
 
         public async Task<bool> DeleteRefreshPayloadAsync(Guid userId, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
-            var deleted = await _db.KeyDeleteAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
-            _logger.LogInformation("刷新令牌删除Redis: userId={UserId}, deleted={Deleted}", userId, deleted);
-            return deleted;
+            return await _db.KeyDeleteAsync(CacheKeyHelper.GetRefreshTokenKey(userId));
         }
 
         public async Task<bool> MarkSessionAbandonedAsync(
@@ -100,10 +92,7 @@ end
         {
             ct.ThrowIfCancellationRequested();
             var key = CacheKeyHelper.GetAbandonSessionKey(sessionId);
-            var result = await _db.StringSetAsync(key, nextSessionId, ttl);
-            _logger.LogInformation("废弃会话写入Redis: sessionId={SessionId}, ttl={Ttl}, result={Result}",
-                sessionId, ttl, result);
-            return result;
+            return await _db.StringSetAsync(key, nextSessionId, ttl);
         }
 
         public async Task<bool> IsSessionAbandonedAsync(Guid sessionId, CancellationToken ct = default)
@@ -114,9 +103,6 @@ end
             if (!_memoryCache.TryGetValue<string>(key, out var nextSessionId))
             {
                 var redisValue = await _db.StringGetAsync(key);
-                _logger.LogInformation("废弃会话读取Redis: sessionId={SessionId}, found={Found}",
-                    sessionId, redisValue.HasValue);
-
                 if (redisValue.HasValue)
                 {
                     nextSessionId = redisValue.ToString();
@@ -125,8 +111,6 @@ end
                     {
                         var localTtl = TimeSpan.FromTicks(ttl.Value.Ticks / 2);
                         _memoryCache.Set(key, nextSessionId, localTtl);
-                        _logger.LogInformation("废弃会话写入本地缓存: sessionId={SessionId}, ttl={Ttl}",
-                            sessionId, localTtl);
                     }
                 }
             }

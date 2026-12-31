@@ -14,6 +14,16 @@ namespace food.Application.Infrastructure.Repository
         Task<UserRole> GetSpaceMemberRoleBySpaceIdAndUserId(Guid spaceId, Guid userId, CancellationToken ct = default);
 
         /// <summary>
+        /// 根据空间与成员id获取有效成员（含用户信息），供业务校验使用
+        /// </summary>
+        Task<SpaceMember?> GetSpaceMemberByIdAsync(Guid spaceId, Guid spaceMemberId, CancellationToken ct = default);
+
+        /// <summary>
+        /// 统计空间有效管理员数量
+        /// </summary>
+        Task<int> CountOwnersAsync(Guid spaceId, CancellationToken ct = default);
+
+        /// <summary>
         /// 根据条件获取空间成员分页
         /// </summary>
         Task<List<SpaceMember>> GetSpaceMemberListByLastIdAsync(int pageSize, Guid spaceId, string search, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,

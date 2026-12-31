@@ -4,7 +4,6 @@ using food.Application.Infrastructure;
 using food.Application.Infrastructure.Cache;
 using food.Application.Infrastructure.Repository;
 using food.Application.Messages;
-using food.Domain.Entities;
 using food.Domain.Enum;
 using food.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -13,13 +12,12 @@ using System.Security.Cryptography;
 
 namespace food.Application.Invitations
 {
-    //TODO 优化代码、sql、日志
-
     public sealed class InvitationService : IInvitationService
     {
         private const int DefaultExpireMinutes = 1440;
         private const int MaxExpireMinutes = 43200;
         private const string InvitationPathPrefix = "/invitations/";
+        private static readonly char[] LinkQuerySeparators = ['?', '#'];
 
         private readonly ILogger<InvitationService> _logger;
         private readonly ICurrentUser _currentUser;
@@ -58,9 +56,6 @@ namespace food.Application.Invitations
             var expireMinutes = model.ExpireMinutes <= 0 ? DefaultExpireMinutes : model.ExpireMinutes;
             if (expireMinutes > MaxExpireMinutes)
                 throw new KnowException(HttpStatusCode.BadRequest, "邀请有效期最多为 30 天");
-
-            _logger.LogInformation("InviteSpaceMemberAsync start: spaceId={SpaceId}, inviterId={InviterId}, inviteeId={InviteeId}, expireMinutes={ExpireMinutes}",
-                spaceId, inviterId, model.UserId, expireMinutes);
 
             var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct);
             if (space is null || space.DeletedAt is not null)
@@ -122,8 +117,6 @@ namespace food.Application.Invitations
                 throw new KnowException(HttpStatusCode.InternalServerError, "发送邀请通知失败，请稍后重试");
             }
 
-            _logger.LogInformation("InviteSpaceMemberAsync success: spaceId={SpaceId}, inviteeId={InviteeId}, expiresAt={ExpiresAt}",
-                spaceId, invitee.Id, expiresAt);
             return ToResponse(payload);
         }
 
@@ -143,7 +136,14 @@ namespace food.Application.Invitations
             if (consumed is null)
                 throw new KnowException(HttpStatusCode.Gone, "邀请链接已过期或已失效");
 
-            _logger.LogInformation("AcceptInvitationAsync start: spaceId={SpaceId}, inviteeId={InviteeId}", consumed.SpaceId, currentUserId);
+            // 业务校验归位到 Application：空间有效、用户有效、成员关系判重
+            var space = await _spaceRepository.GetSpaceByIdAsync(consumed.SpaceId, ct);
+            if (space is null)
+                throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
+            if (space.DeletedAt is not null)
+                throw new KnowException(HttpStatusCode.BadRequest, "空间已删除，不能添加成员");
+            if (await _userRepository.GetUserByIdAsync(currentUserId, false, ct: ct) is null)
+                throw new KnowException(HttpStatusCode.NotFound, "用户不存在");
 
             var existingRole = await _spaceMemberRepository.GetSpaceMemberRoleBySpaceIdAndUserId(consumed.SpaceId, currentUserId, ct);
             if (existingRole == UserRole.UnKnown)
@@ -155,7 +155,6 @@ namespace food.Application.Invitations
                 catch (KnowException ex) when (ex.HttpStatus == (int)HttpStatusCode.Conflict)
                 {
                     // 并发或同用户多条邀请：已经有成员关系时按接受成功处理
-                    _logger.LogWarning("AcceptInvitationAsync already member: spaceId={SpaceId}, userId={UserId}", consumed.SpaceId, currentUserId);
                 }
             }
 
@@ -168,7 +167,6 @@ namespace food.Application.Invitations
                 $"/spaces/{consumed.SpaceId}/members",
                 ct);
 
-            _logger.LogInformation("AcceptInvitationAsync success: spaceId={SpaceId}, inviteeId={InviteeId}", consumed.SpaceId, currentUserId);
             return new SpaceInvitationResultResponse
             {
                 SpaceId = consumed.SpaceId,
@@ -195,7 +193,6 @@ namespace food.Application.Invitations
                 $"/spaces/{consumed.SpaceId}/members",
                 ct);
 
-            _logger.LogInformation("RejectInvitationAsync success: spaceId={SpaceId}, inviteeId={InviteeId}", consumed.SpaceId, currentUserId);
             return new SpaceInvitationResultResponse
             {
                 SpaceId = consumed.SpaceId,
@@ -242,7 +239,7 @@ namespace food.Application.Invitations
             {
                 raw = uri.AbsolutePath;
             }
-            var cutIndex = raw.IndexOfAny(new[] { '?', '#' });
+            var cutIndex = raw.IndexOfAny(LinkQuerySeparators);
             if (cutIndex >= 0)
                 raw = raw[..cutIndex];
             if (!raw.StartsWith('/'))
@@ -301,7 +298,7 @@ namespace food.Application.Invitations
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "SendInvitationNotice failed: recipientId={RecipientId}, title={Title}", recipientId, title);
+                _logger.LogWarning(ex, "SendInvitationNotice failed: recipientId={RecipientId}", recipientId);
             }
         }
 

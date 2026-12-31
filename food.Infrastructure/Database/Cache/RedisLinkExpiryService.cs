@@ -72,8 +72,6 @@ return v
 
             var physicalTtl = ttl + ExpiredRetention;
             await _db.StringSetAsync(key, JsonSerializer.Serialize(entry), physicalTtl);
-            _logger.LogInformation("链接有效期写入Redis: scope={Scope}, link={Link}, ttl={Ttl}, expiresAt={ExpiresAt}",
-                NormalizeScope(scope), normalizedLink, ttl, entry.ExpiresAt);
             return entry.ExpiresAt;
         }
 
@@ -84,7 +82,7 @@ return v
             var entry = await GetEntryAsync(scope, link, ct);
             if (entry is null || entry.ExpiresAt <= DateTimeOffset.UtcNow)
                 return null;
-            return DeserializePayload<T>(entry, scope, link);
+            return DeserializePayload<T>(entry, scope);
         }
 
         public async Task<ExpiringLinkState?> GetStateAsync(string scope, string link, CancellationToken ct = default)
@@ -125,10 +123,10 @@ return v
             if (result.IsNull)
                 return null;
 
-            var entry = DeserializeEntry(result.ToString(), scope, normalizedLink);
+            var entry = DeserializeEntry(result.ToString(), scope);
             if (entry is null || entry.ExpiresAt <= DateTimeOffset.UtcNow)
                 return null;
-            return DeserializePayload<T>(entry, scope, normalizedLink);
+            return DeserializePayload<T>(entry, scope);
         }
 
         public async Task<bool> RemoveAsync(string scope, string link, CancellationToken ct = default)
@@ -136,10 +134,7 @@ return v
             ct.ThrowIfCancellationRequested();
             var normalizedLink = NormalizeLink(link);
             var key = GetKey(scope, normalizedLink);
-            var removed = await _db.KeyDeleteAsync(key);
-            if (removed)
-                _logger.LogInformation("链接有效期移除Redis: scope={Scope}, link={Link}", NormalizeScope(scope), normalizedLink);
-            return removed;
+            return await _db.KeyDeleteAsync(key);
         }
 
         private async Task<LinkEntry?> GetEntryAsync(string scope, string link, CancellationToken ct)
@@ -149,10 +144,10 @@ return v
             var value = await _db.StringGetAsync(key);
             if (!value.HasValue)
                 return null;
-            return DeserializeEntry(value.ToString(), scope, normalizedLink);
+            return DeserializeEntry(value.ToString(), scope);
         }
 
-        private LinkEntry? DeserializeEntry(string? json, string scope, string link)
+        private LinkEntry? DeserializeEntry(string? json, string scope)
         {
             if (string.IsNullOrWhiteSpace(json))
                 return null;
@@ -162,12 +157,12 @@ return v
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "解析链接有效期Redis内容失败: scope={Scope}, link={Link}", NormalizeScope(scope), link);
+                _logger.LogWarning(ex, "解析链接有效期Redis内容失败: scope={Scope}", NormalizeScope(scope));
                 return null;
             }
         }
 
-        private T? DeserializePayload<T>(LinkEntry entry, string scope, string link) where T : class
+        private T? DeserializePayload<T>(LinkEntry entry, string scope) where T : class
         {
             if (string.IsNullOrWhiteSpace(entry.PayloadJson))
                 return null;
@@ -177,7 +172,7 @@ return v
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "解析链接载荷失败: scope={Scope}, link={Link}", NormalizeScope(scope), link);
+                _logger.LogWarning(ex, "解析链接载荷失败: scope={Scope}", NormalizeScope(scope));
                 return null;
             }
         }

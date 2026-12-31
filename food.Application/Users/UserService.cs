@@ -34,10 +34,8 @@ namespace food.Application.Users
         public async Task<UserResponse> GetCurrentUserAsync(CancellationToken ct = default)
         {
             var jwtPayload = _currentUser.Current();
-            _logger.LogInformation("GetCurrentUser start: userId={UserId}", jwtPayload.UserId);
             var user = await _userRepository.GetUserByIdAsync(jwtPayload.UserId, false, ct: ct)
                 ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
-            _logger.LogInformation("GetCurrentUser success: userId={UserId}", jwtPayload.UserId);
             return user.ToResponse();
         }
 
@@ -45,9 +43,8 @@ namespace food.Application.Users
         {
             var jwtPayload = _currentUser.Current();
             var email = jwtPayload.Email;
-            _logger.LogInformation("ModifyCurrentUser start: userId={UserId}", jwtPayload.UserId);
-            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel.DisplayName, modifyUserModel.Password.ToHash_SHA256(email.ToLowerInvariant()), modifyUserModel.AllowEmail, ct);
-            _logger.LogInformation("ModifyCurrentUser success: userId={UserId}", jwtPayload.UserId);
+            var user = await _userRepository.ModifyUserAsync(jwtPayload.UserId, modifyUserModel.DisplayName, modifyUserModel.Password.ToHash_SHA256(email.ToLowerInvariant()), modifyUserModel.AllowEmail, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
             return user.ToResponse();
         }
 
@@ -56,25 +53,23 @@ namespace food.Application.Users
             if (pageSize <= 0)
                 throw new KnowException($"无效的分页大小：{pageSize}");
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
-            _logger.LogInformation("AdminGetAllUsersByPage start: pageSize={PageSize}, search={Search}", pageSize, search);
 
             var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, search: search, ct: ct);
-            _logger.LogInformation("AdminGetAllUsersByPage success: count={Count}", allUser.Count);
-
             var lastUser = allUser.LastOrDefault();
             return new CursorTimeIdPageResponse<UserResponse>(allUser.Select(s => s.ToResponse()), lastUser?.CreatedAt, lastUser?.Id);
         }
 
         public async Task<UserResponse> AdminCreateUserAsync(NoCheckEmailCreateUserModel createUserModel, CancellationToken ct = default)
         {
-            _logger.LogInformation("AdminCreateUser start: email={Email}, isAdmin={IsAdmin}", createUserModel.Email, createUserModel.IsAdmin);
+            if (await _userRepository.GetUserByEmailAsync(createUserModel.Email, ct: ct) is not null)
+                throw new KnowException("当前邮箱已经注册");
+
             var user = await _userRepository.CreateUserAsync(
                 createUserModel.Email,
                 createUserModel.Password.ToHash_SHA256(createUserModel.Email.ToLowerInvariant()),
                 createUserModel.DisplayName,
                 createUserModel.IsAdmin,
                 ct);
-            _logger.LogInformation("AdminCreateUser success: userId={UserId}", user.Id);
             return user.ToResponse();
         }
 
@@ -82,9 +77,8 @@ namespace food.Application.Users
         {
             var existUser = await _userRepository.GetUserByIdAsync(userId, ct: ct)
                 ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
-            _logger.LogInformation("AdminModifyUser start: userId={UserId}", userId);
             var user = await _userRepository.ModifyUserAsync(userId, modifyUserModel.DisplayName, modifyUserModel.Password.ToHash_SHA256(existUser.EmailLower.ToLowerInvariant()), modifyUserModel.AllowEmail, ct)
-            _logger.LogInformation("AdminModifyUser success: userId={UserId}", userId);
+                ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
             return user.ToResponse();
         }
 
@@ -92,28 +86,21 @@ namespace food.Application.Users
         {
             var currentUserId = _currentUser.Current().UserId;
             if (userId == currentUserId)
-            {
-                _logger.LogWarning("AdminDeleteUser rejected: 不能删除当前登录账号 userId={UserId}", userId);
                 throw new KnowException(HttpStatusCode.BadRequest, "不能删除当前登录账号");
-            }
 
-            _logger.LogInformation("AdminDeleteUser start: userId={UserId}", userId);
             var user = await _userRepository.DeleteUserAsync(userId, ct)
                 ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
 
             // 删除用户后撤销其会话：删除 refresh token，并把 sessionId 写入 Redis 废弃会话黑名单
             await _jwtTokenManager.RevokeAsync(userId, ct);
-            _logger.LogInformation("AdminDeleteUser success: userId={UserId}, session revoked", userId);
-
+            _logger.LogInformation("AdminDeleteUser revoked sessions: userId={UserId}", userId);
             return user.ToResponse();
         }
 
         public async Task<UserResponse> AdminRestoreUserAsync(Guid userId, CancellationToken ct = default)
         {
-            _logger.LogInformation("AdminRestoreUser start: userId={UserId}", userId);
             var user = await _userRepository.RestoreUserAsync(userId, ct)
                 ?? throw new KnowException(HttpStatusCode.NotFound, "当前用户不存在");
-            _logger.LogInformation("AdminRestoreUser success: userId={UserId}", userId);
             return user.ToResponse();
         }
 
@@ -121,13 +108,9 @@ namespace food.Application.Users
         {
             if (pageSize <= 0)
                 throw new KnowException($"无效的分页大小：{pageSize}");
-
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
-            _logger.LogInformation("GetUserDirectoryItemListByPage start: pageSize={PageSize}, search={Search}", pageSize, search);
 
             var allUser = await _userRepository.GetUserListByLastIdAsync(pageSize, createTime, id, isDelete: false, search: search, ct: ct);
-            _logger.LogInformation("GetUserDirectoryItemListByPage success: count={Count}", allUser.Count);
-
             var lastUser = allUser.LastOrDefault();
             return new CursorTimeIdPageResponse<UserDirectoryItemResponse>(allUser.Select(s => s.ToDirectoryItemResponse()), lastUser?.CreatedAt, lastUser?.Id);
         }

@@ -51,7 +51,7 @@ return newVal
 
                 return count;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return null;
             }
@@ -64,7 +64,6 @@ return newVal
             try
             {
                 await _db.StringSetAsync(CacheKeyHelper.GetUnreadMessageCountKey(userId), safeCount, UnreadCountTtl);
-                _logger.LogInformation("未读消息缓存写入: userId={UserId}, count={Count}", userId, safeCount);
             }
             catch (Exception ex)
             {
@@ -86,14 +85,9 @@ return newVal
                     new RedisValue[] { delta, (long)UnreadCountTtl.TotalMilliseconds });
 
                 if (result.IsNull || !long.TryParse(result.ToString(), out var newValue) || newValue < 0)
-                {
-                    _logger.LogInformation("未读消息缓存不存在或不合法，跳过增量更新: userId={UserId}, delta={Delta}", userId, delta);
                     return null;
-                }
 
-                var count = (int)Math.Min(int.MaxValue, newValue);
-                _logger.LogInformation("未读消息缓存更新: userId={UserId}, delta={Delta}, count={Count}", userId, delta, count);
-                return count;
+                return (int)Math.Min(int.MaxValue, newValue);
             }
             catch (Exception ex)
             {
@@ -121,8 +115,6 @@ return newVal
                     new RedisValue[] { delta, (long)UnreadCountTtl.TotalMilliseconds })).ToList();
                 batch.Execute();
                 await Task.WhenAll(tasks);
-
-                _logger.LogInformation("未读消息缓存批量增加完成: userCount={UserCount}, delta={Delta}", ids.Count, delta);
             }
             catch (Exception ex)
             {

@@ -1,9 +1,5 @@
-﻿using food.Application.Contracts.Responses;
-using food.Domain.Entities;
+﻿using food.Domain.Entities;
 using food.Domain.Enum;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace food.Application.Infrastructure.Repository
 {
@@ -14,6 +10,6 @@ namespace food.Application.Infrastructure.Repository
 
         Task<Unit> AddUnitAsync(Guid spaceId, string name, UnitKind unitKind, CancellationToken ct = default);
 
-        Task<Unit> DeleteUnitAsync(Guid unitId, CancellationToken ct = default);
+        Task<Unit?> DeleteUnitAsync(Guid unitId, CancellationToken ct = default);
     }
 }

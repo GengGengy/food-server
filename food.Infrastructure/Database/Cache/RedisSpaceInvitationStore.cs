@@ -1,5 +1,4 @@
 using food.Application.Infrastructure.Cache;
-using Microsoft.Extensions.Logging;
 
 namespace food.Infrastructure.Database.Cache
 {
@@ -7,20 +6,16 @@ namespace food.Infrastructure.Database.Cache
     public sealed class RedisSpaceInvitationStore : ISpaceInvitationStore
     {
         private readonly ILinkExpiryService _linkExpiryService;
-        private readonly ILogger<RedisSpaceInvitationStore> _logger;
 
-        public RedisSpaceInvitationStore(ILinkExpiryService linkExpiryService, ILogger<RedisSpaceInvitationStore> logger)
+        public RedisSpaceInvitationStore(ILinkExpiryService linkExpiryService)
         {
             _linkExpiryService = linkExpiryService;
-            _logger = logger;
         }
 
-        public async Task SetInvitationAsync(SpaceInvitationPayload invitation, TimeSpan ttl, CancellationToken ct = default)
+        public Task SetInvitationAsync(SpaceInvitationPayload invitation, TimeSpan ttl, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
-            await _linkExpiryService.SetAsync(LinkExpiryScopes.SpaceInvitation, invitation.Link, invitation, ttl, ct);
-            _logger.LogInformation("空间邀请写入Redis: spaceId={SpaceId}, inviteeId={InviteeId}, ttl={Ttl}",
-                invitation.SpaceId, invitation.InviteeId, ttl);
+            return _linkExpiryService.SetAsync(LinkExpiryScopes.SpaceInvitation, invitation.Link, invitation, ttl, ct);
         }
 
         public Task<SpaceInvitationPayload?> GetInvitationAsync(string invitationLink, CancellationToken ct = default)

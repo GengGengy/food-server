@@ -30,10 +30,7 @@ namespace food.Infrastructure.SystemInitializers
             var displayName = _configuration["InitSysAdmin:Name"]!;
             var email = _configuration["InitSysAdmin:Email"]!;
             var password = _configuration["InitSysAdmin:Password"]!;
-            _logger.LogInformation("SeedAdmin start: displayName={DisplayName}, email={Email}", displayName, email);
-
             var existSysUser = await userService.GetUserByEmailAsync(email, ct: ct);
-            _logger.LogInformation("SeedAdmin 已存在账号: found={Found}", existSysUser is not null);
 
             if (existSysUser is null)
             {

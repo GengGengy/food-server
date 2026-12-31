@@ -14,11 +14,8 @@ using System.Net;
 
 namespace food.Application.Messages
 {
-    //TODO 优化代码、sql、日志
-
     public sealed class MessageService : IMessageService
     {
-        private const int DefaultPageSize = 20;
         private const int MaxLinkExpireMinutes = 43200; // 30 天
 
         private readonly ILogger<MessageService> _logger;
@@ -47,34 +44,14 @@ namespace food.Application.Messages
             _linkExpiryService = linkExpiryService;
         }
 
-        private (DateTimeOffset? createTime, Guid? id) DecodeCursor(string? cursor)
-        {
-            if (string.IsNullOrWhiteSpace(cursor)) return (null, null);
-            try
-            {
-                return CursorCodecHelper.TimeIdDecode(cursor);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "非法游标，已忽略: cursor={Cursor}", cursor);
-                return (null, null);
-            }
-        }
-
         public async Task<CursorTimeIdPageResponse<MessageResponse>> GetCurrentUserMessageByPageAsync(int pageSize, bool? read = null, string? cursor = null, CancellationToken ct = default)
         {
             if (pageSize <= 0)
-            {
-                _logger.LogWarning("GetCurrentUserMessageByPageAsync pageSize无效: {PageSize}，使用默认值", pageSize);
-                pageSize = DefaultPageSize;
-            }
-            var (createTime, id) = DecodeCursor(cursor);
-            var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("GetCurrentUserMessageByPageAsync start: userId={UserId}, pageSize={PageSize}, read={Read}",
-                currentUserId, pageSize, read);
+                throw new KnowException($"无效的分页大小：{pageSize}");
 
+            var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
+            var currentUserId = _currentUser.Current().UserId;
             var allMessage = await _messageRepository.GetMessageListByLastIdAsync(pageSize, currentUserId, createTime, id, read, ct);
-            _logger.LogInformation("GetCurrentUserMessageByPageAsync success: userId={UserId}, count={Count}", currentUserId, allMessage.Count);
 
             var lastMessage = allMessage.LastOrDefault();
             var items = await ToResponsesAsync(allMessage, ct);
@@ -140,22 +117,11 @@ namespace food.Application.Messages
             if (modeCount > 1)
                 throw new KnowException(HttpStatusCode.BadRequest, "全部人员、指定空间、指定人员三种发送方式互斥，请只选择一种");
 
-            _logger.LogInformation("SendMessageBatchAsync start: adminId={AdminId}, allUser={AllUser}, spaceCount={SpaceCount}, userCount={UserCount}",
-                currentUserId, allUser, spaceIds.Count, userIds.Count);
-
-            List<Guid> recipients;
-            if (allUser)
-            {
-                recipients = await _userRepository.GetAllUserIdsAsync(false, ct: ct);
-            }
-            else if (spaceIds.Count > 0)
-            {
-                recipients = await _spaceMemberRepository.GetAllUserIdBySpaceIdSync(spaceIds, ct);
-            }
-            else
-            {
-                recipients = userIds;
-            }
+            var recipients = allUser
+                ? await _userRepository.GetAllUserIdsAsync(false, ct: ct)
+                : spaceIds.Count > 0
+                    ? await _spaceMemberRepository.GetAllUserIdBySpaceIdSync(spaceIds, ct)
+                    : userIds;
 
             recipients = recipients.Where(id => id != Guid.Empty).Distinct().ToList();
             if (recipients.Count == 0)
@@ -168,8 +134,6 @@ namespace food.Application.Messages
 
             await SendMessageEmailsAsync(recipients, title, body, link, ct);
 
-            _logger.LogInformation("SendMessageBatchAsync success: adminId={AdminId}, recipientCount={Count}", currentUserId, messageList.Count);
-            
             return await ToResponsesAsync(messageList, ct);
         }
 
@@ -180,14 +144,11 @@ namespace food.Application.Messages
             if (recipients.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "没有可接收消息的用户");
 
-            _logger.LogInformation("SendSystemMessageAsync start: createdBy={CreatedBy}, recipientCount={Count}, title={Title}",
-                createdBy, recipients.Count, title);
             var messageList = await CreateMessagesAsync(createdBy, recipients, title, body, link, ct);
 
             // 站内信与邮件同步发送：邮件正文附带可点击的绝对跳转链接
             await SendMessageEmailsAsync(recipients, title, body, link, ct);
 
-            _logger.LogInformation("SendSystemMessageAsync success: createdBy={CreatedBy}, recipientCount={Count}", createdBy, messageList.Count);
             return await ToResponsesAsync(messageList, ct);
         }
 
@@ -201,13 +162,9 @@ namespace food.Application.Messages
                     TimeSpan.FromMinutes(expireMinutes),
                     ct);
             }
-            catch (KnowException)
-            {
-                throw;
-            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "RegisterMessageLinkExpiryAsync failed: link={Link}, expireMinutes={ExpireMinutes}", link, expireMinutes);
+                _logger.LogError(ex, "RegisterMessageLinkExpiryAsync failed: expireMinutes={ExpireMinutes}", expireMinutes);
                 throw new KnowException(HttpStatusCode.InternalServerError, "保存链接有效期失败，请稍后重试");
             }
         }
@@ -233,7 +190,7 @@ namespace food.Application.Messages
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogWarning(ex, "读取消息链接有效期失败: link={Link}", link);
+                            _logger.LogWarning(ex, "读取消息链接有效期失败");
                             state = null;
                         }
                         linkStates[link] = state;
@@ -263,6 +220,12 @@ namespace food.Application.Messages
             string title, string body, string link, CancellationToken ct)
         {
             var recipientList = recipients.Where(id => id != Guid.Empty).Distinct().ToList();
+            if (recipientList.Count == 0)
+                throw new KnowException(HttpStatusCode.BadRequest, "没有可接收消息的用户");
+
+            if (await _userRepository.GetUserByIdAsync(createdBy, ct: ct) is null)
+                throw new KnowException(HttpStatusCode.NotFound, "消息创建人不存在");
+
             var messageList = await _messageRepository.AddMessageAsync(createdBy, recipientList, title, body, link ?? string.Empty, ct);
             // 每位收件人新增 1 条未读消息：同步增加已缓存用户的未读数
             await _unreadCountStore.IncreaseUnreadCountManyAsync(recipientList, 1, ct);
@@ -277,7 +240,6 @@ namespace food.Application.Messages
             if (ids.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "消息ID不能为空");
 
-            _logger.LogInformation("ReadMessageBatchByIdAsync start: userId={UserId}, count={Count}", currentUserId, ids.Count);
             var messageList = await _messageRepository.ModifyMessageReadAsync(currentUserId, ids, ct);
 
             if (messageList.Count > 0)
@@ -291,20 +253,17 @@ namespace food.Application.Messages
                 }
             }
 
-            _logger.LogInformation("ReadMessageBatchByIdAsync success: userId={UserId}, updated={Updated}", currentUserId, messageList.Count);
             return await ToResponsesAsync(messageList, ct);
         }
 
         public async Task<List<MessageResponse>> ReadMessageBatchByCurrentUserIdAsync(CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("ReadMessageBatchByCurrentUserIdAsync start: userId={UserId}", currentUserId);
             var messageList = await _messageRepository.ModifyAllMessageReadAsync(currentUserId, ct);
 
             // 全部标为已读后未读数必然为 0，直接同步缓存
             await _unreadCountStore.SetUnreadCountAsync(currentUserId, 0, ct);
 
-            _logger.LogInformation("ReadMessageBatchByCurrentUserIdAsync success: userId={UserId}, updated={Updated}", currentUserId, messageList.Count);
             return await ToResponsesAsync(messageList, ct);
         }
     }

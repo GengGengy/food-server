@@ -1,7 +1,6 @@
 ﻿using food.Application.Infrastructure.Repository;
 using food.Domain.Entities;
 using food.Domain.Exceptions;
-using food.Infrastructure.Database.SQL;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -21,30 +20,23 @@ namespace food.Infrastructure.Database.Repository
 
         public async Task<User?> GetUserByEmailAsync(string email, bool? isDelete = null, CancellationToken ct = default)
         {
-            _logger.LogInformation("GetUserByEmail start: email={Email}", email);
             var emailLower = email.ToLowerInvariant();
             var query = _db.Users.AsQueryable();
             if (isDelete.HasValue)
             {
                 query = query.Where(w => isDelete.Value ? w.DeletedAt != null : w.DeletedAt == null);
             }
-            var user = await query.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower), ct);
-            _logger.LogInformation("GetUserByEmail result: found={Found}", user is not null);
-            return user;
+            return await query.FirstOrDefaultAsync(f => emailLower.Equals(f.EmailLower), ct);
         }
 
         public async Task<User?> GetUserByIdAsync(Guid id, bool? isDelete = null, CancellationToken ct = default)
         {
-            _logger.LogInformation("GetUserById start: userId={UserId}", id);
             var query = _db.Users.AsQueryable();
             if (isDelete.HasValue)
             {
                 query = query.Where(w => isDelete.Value ? w.DeletedAt != null : w.DeletedAt == null);
             }
-            var user = await query.FirstOrDefaultAsync(f => id.Equals(f.Id), ct);
-            _logger.LogInformation("GetUserById result: found={Found}", user is not null);
-
-            return user;
+            return await query.FirstOrDefaultAsync(f => id.Equals(f.Id), ct);
         }
 
         public async Task<List<User>> GetUserListByLastIdAsync(int pageSize, DateTimeOffset? lastCreateTime = default, Guid? lastId = default,
@@ -55,13 +47,9 @@ namespace food.Infrastructure.Database.Repository
 
             if (lastCreateTime.HasValue != lastId.HasValue)
             {
-                _logger.LogWarning("GetUserListByLastId cursor不完整，忽略cursor: time={Time}, id={Id}", lastCreateTime, lastId);
                 lastCreateTime = null;
                 lastId = null;
             }
-
-            _logger.LogInformation("GetUserListByLastId start: pageSize={PageSize}, search={Search}, isAdmin={IsAdmin}, isDelete={IsDelete}",
-                pageSize, search, isAdmin, isDelete);
 
             var query = _db.Users.AsQueryable();
 
@@ -83,15 +71,12 @@ namespace food.Infrastructure.Database.Repository
                 query = query.Where(w => w.EmailLower.Contains(lowSearch) || w.DisplayName.Contains(search));
             }
 
-            var userList = await query
+            return await query
                 .OrderByDescending(o => o.CreatedAt)
                 .ThenByDescending(o => o.Id)
                 .Take(pageSize)
                 .AsNoTracking()
                 .ToListAsync(ct);
-
-            _logger.LogInformation("GetUserListByLastId success: count={Count}", userList.Count);
-            return userList;
         }
 
         public async Task<List<Guid>> GetUserIdsBySearchAsync(string search, bool? isDelete = null, CancellationToken ct = default)
@@ -117,9 +102,7 @@ namespace food.Infrastructure.Database.Repository
                 query = query.Where(w => isDelete.Value ? w.DeletedAt != null : w.DeletedAt == null);
             }
 
-            return await query
-                .Select(s => s.Id)
-                .ToListAsync(ct);
+            return await query.Select(s => s.Id).ToListAsync(ct);
         }
 
         public async Task<List<string>> GetAllAllowSendEmailByUserIdsAsync(IEnumerable<Guid> userIds, CancellationToken ct = default)
@@ -129,7 +112,6 @@ namespace food.Infrastructure.Database.Repository
 
         public async Task<User> CreateUserAsync(string email, string passwordHash, string dispalyName, bool isAdmin = false, CancellationToken ct = default)
         {
-            _logger.LogInformation("CreateUserAsync start: email={Email}, isAdmin={IsAdmin}", email, isAdmin);
             var user = new User
             {
                 Id = Guid.NewGuid(),
@@ -144,23 +126,22 @@ namespace food.Infrastructure.Database.Repository
             try
             {
                 await _db.SaveChangesAsync(ct);
-                _logger.LogInformation("CreateUserAsync success: userId={UserId}", user.Id);
                 return user;
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == "23505")
-            { 
-                _logger.LogWarning(ex, "CreateUserAsync duplicate email: email={Email}", email);
+            {
+                // 并发唯一约束兜底，常规邮箱判重由 Application 层负责
+                _logger.LogWarning(ex, "CreateUserAsync duplicate email");
                 throw new KnowException("当前邮箱已经注册");
             }
         }
 
         public async Task<User?> ModifyUserAsync(Guid userId, string displayName, string? passwordHash = null, bool? allowEmail = null, CancellationToken ct = default)
         {
-            _logger.LogInformation("ModifyUserAsync start: userId={UserId}", userId);
             var strategy = _db.Database.CreateExecutionStrategy();
             await strategy.ExecuteAsync(async () =>
             {
-                var updateResult = await _db.Users
+                await _db.Users
                     .Where(w => w.Id.Equals(userId))
                     .ExecuteUpdateAsync(e => e
                         .SetProperty(p => p.DisplayName, p => displayName)
@@ -169,41 +150,35 @@ namespace food.Infrastructure.Database.Repository
                         ct);
             });
 
-            _logger.LogInformation("ModifyUserAsync committed: userId={UserId}", userId);
             return await GetUserByIdAsync(userId, ct: ct);
         }
 
         public async Task<User?> DeleteUserAsync(Guid userId, CancellationToken ct = default)
         {
-            _logger.LogInformation("DeleteUserAsync start: userId={UserId}", userId);
             var strategy = _db.Database.CreateExecutionStrategy();
             await strategy.ExecuteAsync(async () =>
             {
-                var updateResult = await _db.Users
+                await _db.Users
                     .Where(w => w.Id.Equals(userId))
                     .ExecuteUpdateAsync(e => e
                         .SetProperty(p => p.DeletedAt, p => DateTimeOffset.UtcNow), ct);
             });
 
-            _logger.LogInformation("DeleteUserAsync committed: userId={UserId}", userId);
             return await GetUserByIdAsync(userId, ct: ct);
         }
 
         public async Task<User?> RestoreUserAsync(Guid userId, CancellationToken ct = default)
         {
-            _logger.LogInformation("RestoreUserAsync start: userId={UserId}", userId);
             var strategy = _db.Database.CreateExecutionStrategy();
             await strategy.ExecuteAsync(async () =>
             {
-                var updateResult = await _db.Users
+                await _db.Users
                     .Where(w => w.Id.Equals(userId))
                     .ExecuteUpdateAsync(e => e
                         .SetProperty(p => p.DeletedAt, p => null), ct);
             });
 
-            _logger.LogInformation("RestoreUserAsync committed: userId={UserId}", userId);
             return await GetUserByIdAsync(userId, ct: ct);
-
         }
     }
 }

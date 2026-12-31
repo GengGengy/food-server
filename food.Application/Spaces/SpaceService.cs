@@ -10,8 +10,6 @@ using food.Domain.Entities;
 using food.Domain.Enum;
 using food.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Net;
 
 namespace food.Application.Spaces
@@ -42,15 +40,9 @@ namespace food.Application.Spaces
 
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("GetSpaceByPage start: userId={UserId}, isAdmin={IsAdmin}, pageSize={PageSize}, search={Search}",
-                currentUserId, currentIsAdmin, pageSize, search);
-
-            List<Space> resultList;
-            
-            resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, currentIsAdmin ? null : currentUserId, search: search, ct: ct);
+            var resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, false, currentIsAdmin ? null : currentUserId, search: search, ct: ct);
 
             var lastSpace = resultList.LastOrDefault();
-            _logger.LogInformation("GetSpaceByPage success: count={Count}", resultList.Count);
             return new CursorTimeIdPageResponse<SpaceResponse>(
                 resultList.Select(s => s.ToResponse(currentUserId, currentIsAdmin)), lastSpace?.CreatedAt, lastSpace?.Id);
         }
@@ -63,16 +55,10 @@ namespace food.Application.Spaces
 
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("GetTrashSpaceByPage start: userId={UserId}, isAdmin={IsAdmin}, pageSize={PageSize}, search={Search}",
-                currentUserId, currentIsAdmin, pageSize, search);
-
-            List<Space> resultList;
-
-            resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, currentIsAdmin ? null : true, currentIsAdmin ? null : currentUserId,
+            var resultList = await _spaceRepository.GetSpaceListByLastIdAsync(pageSize, createTime, id, currentIsAdmin ? null : true, currentIsAdmin ? null : currentUserId,
                 search: search, ct: ct);
 
             var lastUser = resultList.LastOrDefault();
-            _logger.LogInformation("GetTrashSpaceByPage success: count={Count}", resultList.Count);
             return new CursorTimeIdPageResponse<SpaceResponse>(
                 resultList.Select(s => s.ToResponse(currentUserId, currentIsAdmin)), lastUser?.CreatedAt, lastUser?.Id);
         }
@@ -81,14 +67,10 @@ namespace food.Application.Spaces
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("GetSpaceDetailById start: spaceId={SpaceId}, userId={UserId}, isAdmin={IsAdmin}",
-                spaceId, currentUserId, currentIsAdmin);
-
             var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
-            _logger.LogInformation("GetSpaceDetailById success: spaceId={SpaceId}", spaceId);
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
@@ -96,14 +78,12 @@ namespace food.Application.Spaces
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("CreateSpace start: userId={UserId}, name={Name}", currentUserId, createSpaceModel.Name);
 
             // AddSpaceAsync 内部在一个事务里插入 space 与 OWNER 成员，避免孤儿空间
             var space = await _spaceRepository.AddSpaceAsync(currentUserId, createSpaceModel.Name, createSpaceModel.Description, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.InternalServerError, "空间创建失败");
 
-            _logger.LogInformation("CreateSpace success: spaceId={SpaceId}", space.Id);
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
@@ -111,13 +91,10 @@ namespace food.Application.Spaces
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("ModifySpace start: spaceId={SpaceId}, userId={UserId}", spaceId, currentUserId);
-
             var space = await _spaceRepository.ModifySpaceAsync(spaceId, modifySpaceModel.Name, modifySpaceModel.Description, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
-            _logger.LogInformation("ModifySpace success: spaceId={SpaceId}", spaceId);
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
@@ -125,13 +102,10 @@ namespace food.Application.Spaces
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("DeleteSpace start: spaceId={SpaceId}, userId={UserId}", spaceId, currentUserId);
-
             var space = await _spaceRepository.DeleteSpaceAsync(spaceId, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
-            _logger.LogInformation("DeleteSpace success: spaceId={SpaceId}", spaceId);
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
@@ -139,13 +113,10 @@ namespace food.Application.Spaces
         {
             var currentUserId = _currentUser.Current().UserId;
             var currentIsAdmin = _currentUser.Current().IsAdmin;
-            _logger.LogInformation("RestoreSpace start: spaceId={SpaceId}, userId={UserId}", spaceId, currentUserId);
-
             var space = await _spaceRepository.RestoreSpace(spaceId, ct);
             if (space is null)
                 throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
 
-            _logger.LogInformation("RestoreSpace success: spaceId={SpaceId}", spaceId);
             return space.ToResponse(currentUserId, currentIsAdmin);
         }
 
@@ -156,11 +127,8 @@ namespace food.Application.Spaces
             var (createTime, id) = CursorCodecHelper.TimeIdDecode(cursor);
 
             var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("GetSpaceMemberByPageAsync start: spaceId={SpaceId}, userId={UserId}, pageSize={PageSize}, search={Search}",
-                spaceId, currentUserId, pageSize, search);
             var resultList = await _spaceMemberRepository.GetSpaceMemberListByLastIdAsync(pageSize, spaceId, search ?? string.Empty, createTime, id, false, ct);
             var lastMember = resultList.LastOrDefault();
-            _logger.LogInformation("GetSpaceMemberByPageAsync success: spaceId={SpaceId}, count={Count}", spaceId, resultList.Count);
 
             var targetIds = resultList.Select(m => m.UserId).Distinct().ToList();
             var spaceMemberNotes = targetIds.Count == 0
@@ -174,46 +142,65 @@ namespace food.Application.Spaces
         public async Task<SpaceMemberResponse> ModifySpaceMemberNoteAsync(Guid spaceId, Guid memberId, ModifySpaceMemberNoteModel modifySpaceMemberNoteModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("ModifySpaceMemberNote start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
-                spaceId, memberId, currentUserId);
+            var note = (modifySpaceMemberNoteModel.Note ?? string.Empty).Trim();
+            if (note.Length > 20)
+                throw new KnowException(HttpStatusCode.BadRequest, "别名最多20个字");
 
-            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberNoteAsync(spaceId, memberId, currentUserId, modifySpaceMemberNoteModel.Note, ct);
-            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var targetMember = await _spaceMemberRepository.GetSpaceMemberByIdAsync(spaceId, memberId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "空间成员不存在");
+            if (targetMember.UserId == currentUserId)
+                throw new KnowException(HttpStatusCode.BadRequest, "不能给自己设置别名");
 
-            _logger.LogInformation("ModifySpaceMemberNote success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
-            return spaceMember.ToResponse(note);
+            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberNoteAsync(spaceId, memberId, currentUserId, note, ct);
+            var memberNote = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            return spaceMember.ToResponse(memberNote);
         }
 
         public async Task<SpaceMemberResponse> ModifySpaceMemberPermissionAsync(Guid spaceId, Guid memberId, ModifySpaceMemberPermissionModel modifySpaceMemberPermissionModel, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            if (modifySpaceMemberPermissionModel.CanManage is null)
-                throw new KnowException(HttpStatusCode.BadRequest, "请指定是否可管理空间");
+            var canManage = modifySpaceMemberPermissionModel.CanManage
+                ?? throw new KnowException(HttpStatusCode.BadRequest, "请指定是否可管理空间");
 
-            _logger.LogInformation("ModifySpaceMemberPermission start: spaceId={SpaceId}, memberId={MemberId}, canManage={CanManage}, operatorId={OperatorId}",
-                spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, currentUserId);
+            var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
+            var targetMember = await _spaceMemberRepository.GetSpaceMemberByIdAsync(spaceId, memberId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "空间成员不存在");
 
-            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberPermissionAsync(spaceId, memberId, modifySpaceMemberPermissionModel.CanManage.Value, ct);
-            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var newRole = canManage ? UserRole.OWNER : UserRole.MEMBER;
+            if (targetMember.Role != newRole && newRole == UserRole.MEMBER)
+            {
+                if (targetMember.UserId == space.CreatorId)
+                    throw new KnowException(HttpStatusCode.BadRequest, "不能取消空间创建人的管理员权限");
+                if (targetMember.Role == UserRole.OWNER && await _spaceMemberRepository.CountOwnersAsync(spaceId, ct) <= 1)
+                    throw new KnowException(HttpStatusCode.BadRequest, "空间至少需要保留一位管理员");
+            }
 
-            _logger.LogInformation("ModifySpaceMemberPermission success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
-            return spaceMember.ToResponse(note);
+            var spaceMember = await _spaceMemberRepository.ModifySpaceMemberPermissionAsync(spaceId, memberId, canManage, ct);
+            var memberNote = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            return spaceMember.ToResponse(memberNote);
         }
 
         public async Task<SpaceMemberResponse> DeleteSpaceMemberAsync(Guid spaceId, Guid memberId, CancellationToken ct = default)
         {
             var currentUserId = _currentUser.Current().UserId;
-            _logger.LogInformation("DeleteSpaceMember start: spaceId={SpaceId}, memberId={MemberId}, operatorId={OperatorId}",
-                spaceId, memberId, currentUserId);
+            var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "空间不存在");
+            var targetMember = await _spaceMemberRepository.GetSpaceMemberByIdAsync(spaceId, memberId, ct)
+                ?? throw new KnowException(HttpStatusCode.NotFound, "空间成员不存在");
 
-            var space = await _spaceRepository.GetSpaceByIdAsync(spaceId, ct);
+            if (targetMember.UserId == space.CreatorId)
+                throw new KnowException(HttpStatusCode.BadRequest, "不能移除空间创建人");
+            if (targetMember.Role == UserRole.OWNER && await _spaceMemberRepository.CountOwnersAsync(spaceId, ct) <= 1)
+                throw new KnowException(HttpStatusCode.BadRequest, "空间至少需要保留一位管理员");
+
             var spaceMember = await _spaceMemberRepository.DeleteSpaceMemberAsync(spaceId, memberId, ct);
-            var note = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
+            var memberNote = await _spaceMemberRepository.GetSpaceMemberNoteAsync(spaceId, currentUserId, spaceMember.UserId, ct);
 
             // 通知被移除的成员（发送失败不影响移除结果）
             try
             {
-                var spaceName = space?.Name ?? "空间";
+                var spaceName = space.Name ?? "空间";
                 var title = $"已被移出空间「{spaceName}」";
                 var body = $"你已被管理员移出空间「{spaceName}」，将无法继续访问该空间内容。";
                 await _messageService.SendSystemMessageAsync(currentUserId, new[] { spaceMember.UserId }, title, body, "/spaces", ct);
@@ -223,8 +210,7 @@ namespace food.Application.Spaces
                 _logger.LogWarning(ex, "DeleteSpaceMember notice failed: spaceId={SpaceId}, removedUserId={UserId}", spaceId, spaceMember.UserId);
             }
 
-            _logger.LogInformation("DeleteSpaceMember success: spaceId={SpaceId}, memberId={MemberId}", spaceId, memberId);
-            return spaceMember.ToResponse(note);
+            return spaceMember.ToResponse(memberNote);
         }
     }
 }

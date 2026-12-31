@@ -38,8 +38,6 @@ namespace food.Infrastructure.Mail
             if (toList.Count == 0)
                 throw new KnowException(HttpStatusCode.BadRequest, "收件人不能为空");
 
-            _logger.LogInformation("SendEmail start: toCount={ToCount}, subject={Subject}", toList.Count, mailTitle);
-
             var section = _config.GetSection("MailSettings:Yeah");
             var host = section["SMTP"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:SMTP");
             var account = section["Account"] ?? throw new KnowException(HttpStatusCode.InternalServerError, "缺少配置 MailSettings:Yeah:Account");
@@ -56,9 +54,6 @@ namespace food.Infrastructure.Mail
                 var socketOptions = enableSsl
                     ? (portValue == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls)
                     : SecureSocketOptions.None;
-
-                _logger.LogInformation("SendEmail connect: host={Host}, port={Port}, ssl={EnableSsl}, mode={Mode}",
-                    host, portValue, enableSsl, socketOptions);
 
                 var resolvedLink = ResolveLink(link);
                 var plainContent = BuildPlainContent(mailContent, resolvedLink);
@@ -85,13 +80,10 @@ namespace food.Infrastructure.Mail
                 await client.AuthenticateAsync(account, authorizationCode, sendToken);
                 await client.SendAsync(new SendRequest(message), sendToken);
                 await client.DisconnectAsync(true, sendToken);
-
-                _logger.LogInformation("SendEmail success: toCount={ToCount}", toList.Count);
             }
             catch (Exception e) when (e is not KnowException)
             {
-                _logger.LogError(e, "SendEmail failed: host={Host}, port={Port}, ssl={EnableSsl}, toCount={ToCount}",
-                    host, portValue, enableSsl, toList.Count);
+                _logger.LogError(e, "SendEmail failed: toCount={ToCount}", toList.Count);
                 throw new KnowException(HttpStatusCode.InternalServerError,
                     $"发送邮件失败（收件人数量={toList.Count}）", e);
             }
